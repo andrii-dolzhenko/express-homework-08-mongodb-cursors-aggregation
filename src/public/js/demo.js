@@ -50,6 +50,7 @@
 
   function updateAuthState(user) {
     const authorized = Boolean(user)
+    authState.classList.toggle('is-authenticated', authorized)
     authState.textContent = authorized ? `Signed in: ${user.email}` : 'Not signed in'
     authDetail.textContent = authorized
       ? 'Passport authenticated this user and restored the account from the server-side session.'

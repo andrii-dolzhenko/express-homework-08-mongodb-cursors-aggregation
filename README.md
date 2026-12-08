@@ -1,88 +1,44 @@
-# Express Studio · Homework 07 · MongoDB Atlas CRUD
+# Express Studio · Homework 08 · MongoDB Cursors & Aggregation
 
-[![CI](https://github.com/andrii-dolzhenko/express-homework-07-mongodb-crud/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/andrii-dolzhenko/express-homework-07-mongodb-crud/actions/workflows/test.yml)
-[![GitHub Pages](https://github.com/andrii-dolzhenko/express-homework-07-mongodb-crud/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/andrii-dolzhenko/express-homework-07-mongodb-crud/actions/workflows/deploy-pages.yml)
-![Tests](https://img.shields.io/badge/tests-387%20passed-brightgreen)
-![Line Coverage](https://img.shields.io/badge/line%20coverage-96.93%25-brightgreen)
+[![CI](https://github.com/andrii-dolzhenko/express-homework-08-mongodb-cursors-aggregation/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/andrii-dolzhenko/express-homework-08-mongodb-cursors-aggregation/actions/workflows/test.yml)
+[![GitHub Pages](https://github.com/andrii-dolzhenko/express-homework-08-mongodb-cursors-aggregation/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/andrii-dolzhenko/express-homework-08-mongodb-cursors-aggregation/actions/workflows/deploy-pages.yml)
+![Tests](https://img.shields.io/badge/tests-790%20passed-brightgreen)
+![Line Coverage](https://img.shields.io/badge/line%20coverage-97.53%25-brightgreen)
 ![HTML Validation](https://img.shields.io/badge/HTML-0%20errors-brightgreen)
 ![CSS Validation](https://img.shields.io/badge/CSS-0%20errors-brightgreen)
 ![Security Audit](https://img.shields.io/badge/vulnerabilities-0-brightgreen)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas-00ED64)
 
-**[Repository](https://github.com/andrii-dolzhenko/express-homework-07-mongodb-crud) · [Static Demo](https://andrii-dolzhenko.github.io/express-homework-07-mongodb-crud/)**
+**[Repository](https://github.com/andrii-dolzhenko/express-homework-08-mongodb-cursors-aggregation) · [Static Demo](https://andrii-dolzhenko.github.io/express-homework-08-mongodb-cursors-aggregation/)**
 
-The GitHub Pages demo is a static preview with sample documents. Run the application locally to access live MongoDB Atlas data, CRUD operations, authentication, and server-side sessions.
-
-## Contents
-
-- [Overview](#overview)
-- [Homework Requirements](#homework-requirements)
-- [Features](#features)
-- [Technology Stack](#technology-stack)
-- [Architecture](#architecture)
-- [Installation](#installation)
-- [MongoDB Atlas Configuration](#mongodb-atlas-configuration)
-- [Running the Application](#running-the-application)
-- [Interactive MongoDB Workspace](#interactive-mongodb-workspace)
-- [API Reference](#api-reference)
-- [Request and Response Examples](#request-and-response-examples)
-- [Server-Rendered Database Library](#server-rendered-database-library)
-- [Existing REST API](#existing-rest-api)
-- [Authentication, Sessions, and Theme](#authentication-sessions-and-theme)
-- [Automated Testing](#automated-testing)
-- [Quality Assurance](#quality-assurance)
-- [Static GitHub Pages Preview](#static-github-pages-preview)
-- [Continuous Integration](#continuous-integration)
-- [Project Structure](#project-structure)
-- [Security and Limitations](#security-and-limitations)
-- [License](#license)
+GitHub Pages is a static preview with sample documents. Run Express locally for live MongoDB Atlas queries, streaming, aggregation, authentication and CRUD. The static URL is the configured publication target; availability depends on a successful Pages deployment.
 
 ## Overview
 
-Express Studio is an educational Express 5 application integrating MongoDB Atlas with an existing REST API, Passport Local authentication, server-side sessions, and server-rendered Pug and EJS pages.
-
-Homework 07 extends the MongoDB integration introduced in Homework 06 with document creation, partial updates, replacement, deletion, search filters, and dynamic field projection using the official MongoDB Node.js Driver.
-
-The interactive database workspace provides a browser-based interface for executing MongoDB operations and inspecting their HTTP requests and responses.
+Express Studio extends Homework 07's MongoDB CRUD workspace with incremental NDJSON streaming, deterministic sorting, bounded offset pagination and server-side aggregation. It uses Express 5 and the native MongoDB Node.js Driver, without an ODM.
 
 ## Homework Requirements
 
-| Requirement | Implementation |
+| LMS requirement | Implementation and evidence |
 |---|---|
-| `insertOne()` | POST `/articles/database` |
-| `insertMany()` | POST `/articles/database/many` |
-| `updateOne()` | PATCH `/articles/database/:id` |
-| `updateMany()` | PATCH `/articles/database/many` |
-| `replaceOne()` | PUT `/articles/database/:id` |
-| `deleteOne()` | DELETE `/articles/database/:id` |
-| `deleteMany()` | DELETE `/articles/database/many` |
-| `find()` with filters | GET `/articles/database/search` |
-| Dynamic projection | GET `/articles/database/search?fields=...` |
-| Route documentation | API Reference and request examples |
-| Git publication | GitHub repository |
-
-All seven write operations use the native MongoDB Node.js Driver without an ODM.
+| Continue the existing Express and MongoDB Atlas project | Existing CRUD, Passport, Pug/EJS and REST routes retained; separate HW08 database |
+| Iterate documents using cursors rather than loading the entire result into an array | `GET /articles/database/cursor`, `for await...of`, NDJSON and HTTP backpressure |
+| Sorting, limit and skip | `GET /articles/database/paginated`; allowlisted sort fields and deterministic ObjectId tie-breaker |
+| At least one aggregation query | `GET /articles/database/stats`; counts, unique authors/categories, average and Top 20 |
+| Demonstrate large-data handling | Six isolated benchmark measurements and a live HTTP stream of 10,000 documents |
+| Document routes, technical details, examples and testing | API reference, read examples, benchmark reproduction and test commands below |
+| Git repository | Source and configured CI/Pages workflows |
 
 ## Features
 
-- **MongoDB Atlas integration:** native connectivity to a cloud-hosted document database.
-- **MongoDB CRUD:** seven single-document and bulk write operations.
-- **Search and projection:** exact-match filters and dynamic field selection.
-- **Interactive workspace:** operation selector, JSON request editor, ObjectId input, and confirmation dialogs.
-- **HTTP inspector:** displays request methods, endpoints, payloads, response bodies, and status codes.
-- **Passport Local authentication:** session-protected MongoDB write operations.
-- **Rolling sessions:** 30-minute inactivity timeout with cookie renewal.
-- **Input validation:** field allowlists, text length limits, ObjectId validation, and non-empty bulk filters.
-- **Data minimization:** safe projections and sanitized document values.
-- **Error handling:** controlled HTTP responses without exposing internal database details.
-- **Safe write handling:** no automatic application-level retry after an unsuccessful or uncertain write.
-- **Existing REST API:** independent in-memory users and articles CRUD operations.
-- **Server-side rendering:** responsive Pug and EJS pages.
-- **Light/Dark Mode:** cookie-persisted appearance in the live application.
-- **Static preview:** GitHub Pages-compatible interface with explicitly labelled sample documents.
-- **Automated testing:** 387 tests across 26 test files.
-- **Data integrity:** live verification of the original MongoDB documents after CRUD testing.
+- Public cursor streaming, paginated reads, search and aggregation with exact-match filters.
+- Safe inclusion/exclusion projections and scalar serialization.
+- Incremental browser NDJSON decoding, cancellation, and a preview limited to 20 documents.
+- Analytics dashboard, category distribution, pagination navigation and HTTP inspector.
+- Seven authenticated MongoDB write operations carried forward from Homework 07.
+- Passport Local, bcrypt, server-side sessions, responsive Pug/EJS and Light/Dark themes.
+- Static fixture-based preview with live controls disabled.
 
 ## Technology Stack
 
@@ -110,9 +66,9 @@ The project was verified using Node.js 24.21.0 and Yarn 1.22.22.
 
 ```mermaid
 flowchart TD
-    Browser["Browser / CRUD Workspace"] --> App["Express Application"]
+    Browser["Browser / Database Workspace"] --> App["Express Application"]
     App --> Router["MongoDB Router"]
-    Router --> Read["Public Read Routes"]
+    Router --> Read["Public Read Routes + Validation"]
     Router --> Auth["Passport Authentication"]
     Auth --> Guard["Write Request Protection"]
     Guard --> Validation["Input Validation"]
@@ -120,7 +76,7 @@ flowchart TD
     Validation --> Controller
     Controller --> Driver["MongoDB Node.js Driver"]
     Driver --> Atlas["MongoDB Atlas"]
-    Controller --> JSON["JSON Response"]
+    Controller --> JSON["JSON / NDJSON Response"]
     Controller --> EJS["EJS HTML View"]
     JSON --> Browser
     EJS --> Browser
@@ -133,7 +89,7 @@ flowchart TD
 | MongoDB connection | `src/config/database.mjs` |
 | Server lifecycle | `src/config/serverLifecycle.mjs` |
 | MongoDB router | `src/routes/databaseArticles.mjs` |
-| MongoDB write and search controllers | `src/controllers/databaseArticles.mjs` |
+| MongoDB read, aggregation and write controllers | `src/controllers/databaseArticles.mjs` |
 | Server-rendered database library | `src/controllers/articles.mjs` |
 | MongoDB validation | `src/middlewares/databaseValidation.mjs` |
 | Passport configuration | `src/config/passport.mjs` |
@@ -165,8 +121,8 @@ The original in-memory REST API remains independent of MongoDB Atlas.
 Clone the repository and install dependencies:
 
 ```bash
-git clone https://github.com/andrii-dolzhenko/express-homework-07-mongodb-crud.git
-cd express-homework-07-mongodb-crud
+git clone https://github.com/andrii-dolzhenko/express-homework-08-mongodb-cursors-aggregation.git
+cd express-homework-08-mongodb-cursors-aggregation
 yarn install --frozen-lockfile
 ```
 
@@ -184,7 +140,7 @@ The development environment uses the following configuration:
 | Tier | Free |
 | Cloud provider | AWS |
 | Region | Frankfurt (eu-central-1) |
-| Database | express_studio_hw07 |
+| Database | express_studio_hw08 |
 | Collection | articles |
 
 The cluster name, provider, and region may differ in your own environment.
@@ -201,30 +157,84 @@ Avoid allowing unrestricted access from all IP addresses.
 
 Open **Data Explorer** and create:
 
-- Database: `express_studio_hw07`
+- Database: `express_studio_hw08`
 - Collection: `articles`
 
-Insert the following sample documents:
+Insert the following 12 sample documents into an empty coursework collection (do not repeat the insertion into a populated collection):
 
 ```json
 [
   {
     "title": "Getting Started with MongoDB Atlas",
-    "description": "Connecting a Node.js application to MongoDB Atlas using the official MongoDB Node.js Driver.",
+    "description": "Connecting a Node.js application to a cloud database.",
     "category": "Database",
     "author": "Express Studio"
   },
   {
     "title": "Building REST APIs with Express",
-    "description": "Creating modular REST API routes with Express.js, middleware, controllers, and input validation.",
+    "description": "Creating modular routes, controllers, and middleware.",
     "category": "Backend",
     "author": "Express Studio"
   },
   {
     "title": "Authentication with Passport.js",
-    "description": "Implementing Passport Local authentication, secure password hashing, and server-side sessions.",
+    "description": "Managing user authentication and server-side sessions.",
     "category": "Security",
     "author": "Express Studio"
+  },
+  {
+    "title": "MongoDB Cursor Fundamentals",
+    "description": "Iterating over documents without buffering the entire result set.",
+    "category": "Database",
+    "author": "Alice Morgan"
+  },
+  {
+    "title": "MongoDB Aggregation Pipelines",
+    "description": "Calculating collection statistics using aggregation stages.",
+    "category": "Database",
+    "author": "Alice Morgan"
+  },
+  {
+    "title": "Sorting and Pagination",
+    "description": "Using sort, limit, and skip for deterministic query results.",
+    "category": "Database",
+    "author": "Daniel Reed"
+  },
+  {
+    "title": "MongoDB Field Projection",
+    "description": "Selecting public document fields and reducing response payloads.",
+    "category": "Database",
+    "author": "Daniel Reed"
+  },
+  {
+    "title": "NDJSON Response Streaming",
+    "description": "Sending JSON documents incrementally over an HTTP response.",
+    "category": "Backend",
+    "author": "Alice Morgan"
+  },
+  {
+    "title": "Express Error Handling",
+    "description": "Returning controlled API errors without exposing internal details.",
+    "category": "Backend",
+    "author": "Daniel Reed"
+  },
+  {
+    "title": "Managing HTTP Backpressure",
+    "description": "Respecting writable stream capacity during incremental responses.",
+    "category": "Backend",
+    "author": "Emma Wilson"
+  },
+  {
+    "title": "Preventing NoSQL Injection",
+    "description": "Validating query parameters and restricting database operators.",
+    "category": "Security",
+    "author": "Emma Wilson"
+  },
+  {
+    "title": "Memory-Efficient Data Processing",
+    "description": "Comparing cursor iteration with array-based document processing.",
+    "category": "Performance",
+    "author": "Emma Wilson"
   }
 ]
 ```
@@ -238,12 +248,12 @@ Create a password-authenticated application database user.
 Apply the principle of least privilege:
 
 - Role: `readWrite`
-- Database: `express_studio_hw07`
+- Database: `express_studio_hw08`
 - Cluster access: restrict to the selected application cluster where available.
 
 The application does not require administrative permissions or access to unrelated databases.
 
-Homework 07 uses a separate database and application user from Homework 06.
+HW08 uses a separate database from HW07. A dedicated database-scoped user is sufficient; the development user also retained its existing HW07 permissions for read-only integrity verification.
 
 ### 5. Configure environment variables
 
@@ -260,7 +270,7 @@ Configure the following values:
 
 ```dotenv
 MONGODB_URI=mongodb+srv://USERNAME:PASSWORD@CLUSTER.mongodb.net/?retryWrites=true&w=majority&authSource=admin
-MONGODB_DB_NAME=express_studio_hw07
+MONGODB_DB_NAME=express_studio_hw08
 SESSION_SECRET=replace-with-a-random-secret
 ```
 
@@ -324,6 +334,9 @@ The interface provides:
 - Connected database metadata and document cards.
 - Passport session status and a link to the authentication dashboard.
 - Search filters for title, category, and author.
+- Cursor streaming with cancellation, received-document counters and a bounded preview.
+- Sort, order, limit and offset controls with previous/next navigation.
+- Aggregation dashboard with total articles, unique authors/categories, average and Top 20.
 - Inclusion and exclusion projection.
 - A selector for all seven MongoDB write operations.
 - Method-specific JSON request examples.
@@ -346,6 +359,9 @@ The interface blocks concurrent submissions while a request is pending and displ
 |---|---|---|---|
 | GET | `/articles/database` | `find()` | Public |
 | GET | `/articles/database/search` | `find()` | Public |
+| GET | `/articles/database/cursor` | `find()` + async iteration | Public |
+| GET | `/articles/database/paginated` | `find()` + async iteration | Public |
+| GET | `/articles/database/stats` | `aggregate()` + `next()` | Public |
 | POST | `/articles/database` | `insertOne()` | Required |
 | POST | `/articles/database/many` | `insertMany()` | Required |
 | PATCH | `/articles/database/:id` | `updateOne()` | Required |
@@ -364,6 +380,9 @@ The `/many` routes are registered before their parameterized equivalents.
 |---|---|
 | `find()` (HTML) | `listDatabaseArticles` |
 | `find()` (JSON) | `searchDatabaseArticles` |
+| Cursor streaming | `streamDatabaseArticles` |
+| Offset pagination | `paginateDatabaseArticles` |
+| Aggregation | `getDatabaseArticleStats` |
 | `insertOne()` | `insertArticle` |
 | `insertMany()` | `insertArticles` |
 | `updateOne()` | `updateDatabaseArticle` |
@@ -418,7 +437,7 @@ curl -i \
   -c "$COOKIE_JAR" \
   -H 'Content-Type: application/json' \
   --data '{
-    "email": "hw07-api@example.com",
+    "email": "hw08-api@example.com",
     "password": "ExampleOnly123!"
   }' \
   "$BASE_URL/auth/register"
@@ -429,6 +448,143 @@ Use a unique test email if the example account already exists, or authenticate t
 The example password is for local coursework testing only.
 
 Include `-b "$COOKIE_JAR"` in subsequent authenticated requests.
+
+## Cursor Streaming, Pagination and Aggregation
+
+All examples assume the 12-document sample collection above. Counts will differ for other datasets.
+
+### Read parameters
+
+| Parameter | Search | Cursor | Paginated | Stats |
+|---|---|---|---|---|
+| `title`, `category`, `author` | Exact match | Exact match | Exact match | Exact match |
+| `fields` | Supported | Supported | Supported | Not allowed |
+| `sort` | Fixed `_id` | `_id`, `title`, `category`, `author` | Same as cursor | Not allowed |
+| `order` | Fixed ascending | `asc` (default), `desc` | Same as cursor | Not allowed |
+| `limit` | Fixed 100 | 1–10,000 (default 100) | 1–100 (default 20) | Not allowed |
+| `skip` | Not allowed | Not allowed | 0–10,000 (default 0) | Not allowed |
+
+Filters can be combined and are trimmed; blank values, unknown keys, repeated query parameters and MongoDB operators are rejected. Numeric read parameters must be canonical non-negative decimal integers within their allowed range (no leading zeros except `0`). Sorting defaults to `_id: 1`; other sort fields append `_id` in the same direction to resolve ties. The allowed public fields are `_id`, `title`, `description`, `category`, and `author`. Inclusion and exclusion cannot be mixed except for excluding `_id` in an inclusion projection.
+
+### GET /articles/database/cursor
+
+The controller creates a native `find()` cursor with the validated filter, projection, sort, limit, zero skip, `batchSize: 100` and `maxTimeMS: 10000`. It iterates using `for await...of`, serializes one document at a time, and writes one JSON record followed by a newline. It does not accumulate the complete result in an application array.
+
+```javascript
+// Simplified illustration; see streamDatabaseArticles for lifecycle handling.
+for await (const record of cursor) {
+  const document = serializeDatabaseArticle(record, selectedFields)
+  // The actual controller waits for drain when write() returns false.
+  response.write(JSON.stringify(document) + '\n')
+}
+```
+
+The actual controller waits for `drain` on backpressure, detects response closure, and attempts cursor cleanup in `finally`. It returns JSON HTTP 503 if a database failure occurs before headers are sent; after headers are sent it terminates the incomplete stream rather than appending an error as an article. An empty result is HTTP 200 with an empty body.
+
+```bash
+curl -fsS -N -G 'http://127.0.0.1:3000/articles/database/cursor' \
+  --data-urlencode 'author=Alice Morgan' \
+  --data-urlencode 'fields=title,category,-_id' \
+  --data-urlencode 'sort=title' \
+  --data-urlencode 'limit=3'
+```
+
+Expected HTTP 200, `Content-Type: application/x-ndjson; charset=utf-8`, `Cache-Control: no-store`, and `X-Content-Type-Options: nosniff`.
+
+```ndjson
+{"title":"MongoDB Aggregation Pipelines","category":"Database"}
+{"title":"MongoDB Cursor Fundamentals","category":"Database"}
+{"title":"NDJSON Response Streaming","category":"Backend"}
+```
+
+NDJSON records are newline-delimited, not a JSON array. HTTP chunk boundaries need not coincide with document boundaries. The browser uses a streaming UTF-8 decoder, validates complete lines, counts received documents, keeps at most 20 preview records, supports cancellation using `AbortController`, and releases its reader. An interrupted response is not presented as a successful completed stream.
+
+### GET /articles/database/paginated
+
+The same validated cursor options are used, including `skip`. The controller iterates the cursor and accumulates only the bounded page (at most 100 documents), returns JSON, and attempts to close the cursor in `finally`.
+
+```bash
+curl -fsS -G 'http://127.0.0.1:3000/articles/database/paginated' \
+  --data-urlencode 'author=Alice Morgan' \
+  --data-urlencode 'fields=title,-_id' \
+  --data-urlencode 'sort=title' \
+  --data-urlencode 'skip=1' \
+  --data-urlencode 'limit=2'
+```
+
+Expected HTTP 200:
+
+```json
+{
+  "count": 2,
+  "skip": 1,
+  "limit": 2,
+  "documents": [
+    {"title": "MongoDB Cursor Fundamentals"},
+    {"title": "NDJSON Response Streaming"}
+  ]
+}
+```
+
+The `count` is the number returned, not the number of all matching documents. An offset beyond the result yields an empty page with `count: 0`. With 12 documents and limit 5, consecutive offsets 0, 5 and 10 yield 5, 5 and 2 documents. If the final page is exactly full, another page request may be needed to discover the end. Concurrent changes may shift offset-based pages.
+
+### GET /articles/database/stats
+
+The controller validates only the three exact-match filters. The pipeline runs in MongoDB Atlas:
+
+1. `$match` selects matching documents.
+2. `$project` retains author and category.
+3. `$facet` computes four independent results: total count (`$count`), unique authors (`$group`, `$count`), category count and average (`$group`, `$sum`, `$avg`), and category distribution (`$group`, `$sum`, `$sort`, `$limit`, `$project`).
+4. `aggregate()` uses `maxTimeMS: 10000` and `allowDiskUse: true`; the controller reads the single result with `next()`, normalizes absent results to zero/empty arrays, and attempts cursor cleanup.
+
+Only nonblank string authors/categories are included in their respective group calculations; malformed or blank values are excluded from these groups but still contribute to total matched documents. Grouping uses original stored strings (not trimmed or case-normalized group keys). The average is the mean article count across all valid category groups. The breakdown is sorted by count descending, category ascending for ties, and limited to 20; global KPI values are not limited to the displayed groups.
+
+```bash
+curl -fsS 'http://127.0.0.1:3000/articles/database/stats'
+```
+
+Expected HTTP 200:
+
+```json
+{
+  "totalArticles": 12,
+  "uniqueAuthors": 4,
+  "uniqueCategories": 4,
+  "averageArticlesPerCategory": 3,
+  "categories": [
+    {"category": "Database", "count": 5},
+    {"category": "Backend", "count": 4},
+    {"category": "Security", "count": 2},
+    {"category": "Performance", "count": 1}
+  ]
+}
+```
+
+```bash
+curl -fsS -G 'http://127.0.0.1:3000/articles/database/stats' \
+  --data-urlencode 'author=Alice Morgan'
+```
+
+Expected KPI: 3 articles, 1 author, 2 categories, average 1.5; Database 2, Backend 1. A nonexistent category returns HTTP 200:
+
+```json
+{"totalArticles":0,"uniqueAuthors":0,"uniqueCategories":0,"averageArticlesPerCategory":0,"categories":[]}
+```
+
+Invalid request examples:
+
+| Request (relative to `/articles/database`) | Expected |
+|---|---|
+| `/cursor?limit=10001` | 400, `Invalid limit or skip parameter` |
+| `/cursor?skip=1` | 400, `Invalid read parameter` |
+| `/paginated?skip=-1` | 400, `Invalid limit or skip parameter` |
+| `/paginated?limit=5&limit=10` | 400, `Invalid read parameter` |
+| `/cursor?sort=description` | 400, `Invalid sort parameter` |
+| `/cursor?fields=title,-author` | 400, `Invalid field projection` |
+| `/cursor?category%5B%24ne%5D=Database` | 400, `Invalid read parameter` |
+| `/stats?limit=5` | 400, `Invalid statistics filter` |
+
+The legacy `/search` and server-rendered HTML library intentionally retain bounded `toArray()` reads (maximum 100 documents). The new cursor route is the large-result alternative.
 
 ## Request and Response Examples
 
@@ -445,7 +601,7 @@ Replace them with the identifiers returned by your own insertion requests.
   "title": "CRUD example",
   "description": "Example MongoDB document.",
   "category": "Temporary",
-  "author": "HW07 Workspace"
+  "author": "HW08 Workspace"
 }
 ```
 
@@ -474,13 +630,13 @@ Expected response: **201 Created**
     "title": "Batch article 01",
     "description": "First batch document.",
     "category": "Temporary",
-    "author": "HW07 Workspace"
+    "author": "HW08 Workspace"
   },
   {
     "title": "Batch article 02",
     "description": "Second batch document.",
     "category": "Temporary",
-    "author": "HW07 Workspace"
+    "author": "HW08 Workspace"
   }
 ]
 ```
@@ -550,7 +706,7 @@ Only the specified fields are updated. Other document fields remain unchanged.
 {
   "filter": {
     "category": "Temporary",
-    "author": "HW07 Workspace"
+    "author": "HW08 Workspace"
   },
   "update": {
     "category": "Updated"
@@ -580,7 +736,7 @@ Expected response after the preceding sample insertions: **200 OK**
 
 Bulk filters require at least one exact-match criterion.
 
-A valid filter can affect every matching document. Review the target documents before executing a bulk update.
+A valid filter can affect every matching document. Review the target documents before executing a bulk update. A duplicate-key failure in `updateMany()` returns HTTP 409 with a warning that some documents may already have been updated.
 
 ### 5. Replace one document - replaceOne()
 
@@ -591,7 +747,7 @@ A valid filter can affect every matching document. Review the target documents b
   "title": "Replaced CRUD example",
   "description": "Document fully replaced using replaceOne.",
   "category": "Updated",
-  "author": "HW07 Workspace"
+  "author": "HW08 Workspace"
 }
 ```
 
@@ -650,7 +806,7 @@ A missing document returns HTTP 404.
 {
   "filter": {
     "category": "Updated",
-    "author": "HW07 Workspace"
+    "author": "HW08 Workspace"
   }
 }
 ```
@@ -674,118 +830,31 @@ Empty filters are rejected.
 
 A bulk deletion that matches no documents returns HTTP 200 with `deletedCount: 0`.
 
-### 8. Retrieve documents - find()
-
-**GET `/articles/database/search`**
-
-Supported query parameters:
-
-| Parameter | Description |
-|---|---|
-| `title` | Exact title match |
-| `category` | Exact category match |
-| `author` | Exact author match |
-| `fields` | Comma-separated field projection |
-
-Filters can be combined.
-
-Example:
-
-```http
-GET /articles/database/search?category=Database
-```
-
-The search controller calls:
-
-```javascript
-collection
-  .find(validatedFilter, {
-    sort: { _id: 1 },
-    projection: validatedProjection
-  })
-  .limit(100)
-  .toArray()
-```
-
-Expected response: **200 OK**
-
-```json
-{
-  "count": 1,
-  "documents": [
-    {
-      "_id": "507f1f77bcf86cd799439014",
-      "title": "Getting Started with MongoDB Atlas",
-      "description": "Connecting a Node.js application to MongoDB Atlas using the official MongoDB Node.js Driver.",
-      "category": "Database",
-      "author": "Express Studio"
-    }
-  ]
-}
-```
-
-The JSON search returns up to 100 documents.
-
-The `count` property describes the number of returned documents, not the total collection size.
-
-No matching documents produces:
-
-```json
-{
-  "count": 0,
-  "documents": []
-}
-```
-
-### 9. Dynamic projection
-
-The `fields` query parameter controls which public document fields are returned.
-
-| Example | Projection |
-|---|---|
-| `fields=title,author` | Include title, author, and ObjectId |
-| `fields=title,-_id` | Include title without ObjectId |
-| `fields=-description` | Exclude description |
-| `fields=-description,-author,-_id` | Return title and category |
-| `fields=_id` | Return only ObjectId |
-
-Example request:
+### 8. Legacy search and projection
 
 ```bash
-curl -G 'http://127.0.0.1:3000/articles/database/search' \
-  --data-urlencode 'category=Database' \
+curl -fsS -G 'http://127.0.0.1:3000/articles/database/search' \
+  --data-urlencode 'title=Getting Started with MongoDB Atlas' \
   --data-urlencode 'fields=title,category,-_id'
 ```
 
-Expected response: **200 OK**
+Expected HTTP 200:
 
 ```json
-{
-  "count": 1,
-  "documents": [
-    {
-      "title": "Getting Started with MongoDB Atlas",
-      "category": "Database"
-    }
-  ]
-}
+{"count":1,"documents":[{"title":"Getting Started with MongoDB Atlas","category":"Database"}]}
 ```
 
-The validated projection passed to MongoDB is:
+The legacy search is sorted by ObjectId ascending and returns at most 100 documents. No matches yields `{"count":0,"documents":[]}`.
 
-```javascript
-{
-  title: 1,
-  category: 1,
-  _id: 0
-}
-```
+| Projection | Result |
+|---|---|
+| `fields=title,author` | Title, author and ObjectId |
+| `fields=title,-_id` | Title only |
+| `fields=-description` | All public fields except description |
+| `fields=-description,-author,-_id` | Title and category |
+| `fields=_id` | ObjectId only |
 
-Exclusion requests are converted into safe inclusion projections using the known public document schema.
-
-Unexpected fields, repeated parameters, incompatible inclusion and exclusion combinations, and projections that exclude every public field are rejected.
-
-Returned fields are checked again before serialization. Unexpected non-string text values and unsupported identifier types are omitted.
+Exclusion projections are converted into safe inclusion projections over the public schema. Unexpected or malformed stored values are omitted by the serializer.
 
 ### HTTP response status codes
 
@@ -834,7 +903,7 @@ RESPONSE=$(mktemp)
 trap 'rm -f "$COOKIE_JAR" "$RESPONSE"' EXIT
 chmod 600 "$COOKIE_JAR" "$RESPONSE"
 RUN_ID=$(node -e 'console.log(require("node:crypto").randomUUID())')
-AUTHOR="HW07 smoke $RUN_ID"
+AUTHOR="HW08 smoke $RUN_ID"
 printf 'Temporary author: %s\n' "$AUTHOR"
 
 request() {
@@ -850,7 +919,7 @@ request() {
 }
 
 request 201 POST "$BASE/auth/register" --data \
-  "{\"email\":\"hw07-$RUN_ID@example.com\",\"password\":\"ExampleOnly123!\"}"
+  "{\"email\":\"hw08-$RUN_ID@example.com\",\"password\":\"ExampleOnly123!\"}"
 
 # insertOne
 request 201 POST "$ROUTE" --data \
@@ -911,7 +980,7 @@ Database values are escaped by EJS before rendering.
 
 Both HTML and JSON reads return up to 100 documents ordered by ObjectId. Counts describe displayed or returned documents, not the total collection size.
 
-`find()` returns a cursor. `toArray()` materializes its results in memory and is convenient for these bounded educational result sets. Larger workloads can use cursor iteration or pagination instead.
+`find()` returns a cursor. `toArray()` materializes its results in memory and is convenient for these bounded educational result sets. Larger workloads can use the new cursor streaming or paginated endpoints instead.
 
 ## Existing REST API
 
@@ -967,7 +1036,7 @@ Logout invalidates the authenticated session. Resetting the visit counter preser
 
 | Setting | Value |
 |---|---|
-| Cookie name | `hw07.sid` |
+| Cookie name | `hw07.sid` (retained for compatibility) |
 | Inactivity timeout | 30 minutes |
 | Rolling renewal | Enabled |
 | HttpOnly | Enabled |
@@ -981,154 +1050,361 @@ The browser client disables write operations when an authentication failure is d
 
 Accounts and sessions are stored in memory and do not survive application restarts.
 
-## Automated Testing
+## Performance Benchmark
 
-Run the complete test suite:
+**Raw measurement data:** [Six benchmark runs (JSONL)](docs/benchmark/results.jsonl).
+
+Measured on December 8, 2026 using Node.js 24 on a MacBook Air M1 and real MongoDB Atlas. The temporary dataset contained 10,000 documents, 25 categories (400 documents each), one unique benchmark author and 1,800-character ASCII descriptions. Each approach used the same filter, projection, `_id` ordering, limit and batch size of 100. Six separate Node processes (three per approach) ran with explicit garbage collection before measurement and identical per-document JSON serialization and SHA-256 hashing.
+
+The following are medians of the three measurements per approach. MiB means 1,048,576 bytes; MB below is decimal.
+
+| Metric | `toArray()` | Cursor iteration | Reduction |
+|---|---:|---:|---:|
+| Total duration (ms) | 4,758.64 | 4,596.05 | 3.42% |
+| Time to first processed document (ms) | 4,695.17 | 141.56 | 96.98% |
+| Baseline heap (MiB) | 12.88 | 12.88 | 0.00% |
+| Sampled peak heap (MiB) | 65.16 | 21.17 | 67.51% |
+| Additional heap (MiB) | 52.29 | 8.12 | 84.47% |
+| Sampled peak RSS (MiB) | 159.73 | 96.56 | 39.55% |
+| Additional RSS (MiB) | 80.11 | 18.03 | 77.49% |
+
+All six runs processed 10,000 documents and 19,840,000 serialized bytes, with identical SHA-256 checksums (`24a398ea46f1912fbadea33d4c5a0fe62f3680a945d499e97898e8272858f78c`).
+
+The cursor reduced additional heap by 84.47% and allowed processing to begin about 33 times earlier. Total duration was similar in these runs. This is an observed comparison, not a universal performance guarantee. Memory peaks are sampled process measurements, not exact maximums or Atlas server memory. Network latency, server state and garbage collection affect timings.
+
+### Live Express streaming
+
+| Metric | Result |
+|---|---:|
+| Documents | 10,000 |
+| Payload | 19,840,000 bytes |
+| HTTP chunks | 669 |
+| Maximum decoded client buffer | 67,124 characters |
+| Time to headers | 192.45 ms |
+| First processed document | 194.76 ms |
+| Total duration | 5,335.46 ms |
+
+The HTTP client decoded the stream incrementally without retaining the complete result array. Document order, payload size and SHA-256 matched the native-driver benchmark. This is a separate end-to-end measurement, not the same timing scope as the driver benchmark.
+
+### Reproduce the benchmark
+
+Use only your own disposable coursework database named `express_studio_hw08`. Stop other writers and the local Express server before the direct-driver comparison. The benchmark script is read-only; the setup and cleanup commands below perform controlled writes. They use a fresh UUID-tagged author, never delete other authors, and retain metadata outside the repository.
+
+Set the metadata path and prepare the dataset. The file must not already exist; if insertion fails, keep the file and inspect the matching documents before retrying.
+
+```bash
+export BENCH_META="$HOME/hw08-benchmark-run.json"
+
+node --env-file=.env --input-type=module - <<'JS'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { writeFile } from 'node:fs/promises'
+import { connectToDatabase } from './src/config/database.mjs'
+
+assert.equal(process.env.MONGODB_DB_NAME, 'express_studio_hw08')
+assert.ok(process.env.BENCH_META)
+
+const runId = randomUUID()
+const author = `HW08 Benchmark ${runId}`
+const { client, db } = await connectToDatabase()
+
+try {
+  assert.equal(db.databaseName, 'express_studio_hw08')
+  const collection = db.collection('articles')
+  assert.equal(await collection.countDocuments({ author }), 0)
+
+  await writeFile(process.env.BENCH_META, JSON.stringify({
+    runId, author, database: db.databaseName,
+    collection: 'articles', expectedDocuments: 10000,
+    categoryCount: 25
+  }, null, 2), { flag: 'wx', mode: 0o600 })
+
+  for (let offset = 0; offset < 10000; offset += 100) {
+    const documents = Array.from({ length: 100 }, (_, index) => {
+      const number = offset + index + 1
+      const title = String(number).padStart(5, '0')
+      const category = String((number - 1) % 25 + 1).padStart(2, '0')
+      return {
+        title: `Benchmark Article ${title}`,
+        description: (`Benchmark document ${title}. ` +
+          'MongoDB cursor memory efficiency. '.repeat(60)).slice(0, 1800),
+        category: `Benchmark Category ${category}`,
+        author
+      }
+    })
+    const result = await collection.insertMany(documents, { ordered: true })
+    assert.equal(result.acknowledged, true)
+    assert.equal(result.insertedCount, 100)
+  }
+
+  assert.equal(await collection.countDocuments({ author }), 10000)
+  console.log('Benchmark dataset ready:', author)
+} finally {
+  await client.close()
+}
+JS
+```
+
+From the repository root, run the comparison in fresh processes and save the output outside Git:
+
+```bash
+bash <<'BASH'
+set -euo pipefail
+test -f "$BENCH_META"
+RESULTS="$HOME/hw08-benchmark-results.jsonl"
+test ! -e "$RESULTS"
+for mode in array cursor cursor array array cursor; do
+  node --expose-gc --env-file=.env scripts/benchmark-cursors.mjs \
+    "$mode" "$BENCH_META" >> "$RESULTS"
+done
+cat "$RESULTS"
+BASH
+```
+
+Verify the output and compute median results:
+
+```bash
+node --input-type=module - <<'JS'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+const runs = readFileSync(process.env.HOME + '/hw08-benchmark-results.jsonl', 'utf8')
+  .trim().split('\n').map(line => JSON.parse(line))
+assert.equal(runs.length, 6)
+assert.ok(runs.every(run => run.documents === 10000))
+assert.equal(new Set(runs.map(run => run.checksum)).size, 1)
+assert.equal(new Set(runs.map(run => run.payloadBytes)).size, 1)
+const median = values => [...values].sort((a, b) => a - b)[1]
+const groups = ['array', 'cursor'].map(mode => runs.filter(run => run.mode === mode))
+assert.ok(groups.every(group => group.length === 3))
+console.table(['durationMs', 'firstDocumentMs', 'peakHeapMiB', 'heapIncreaseMiB',
+  'peakRssMiB', 'rssIncreaseMiB'].map(metric => {
+  const [array, cursor] = groups.map(group => median(group.map(run => run[metric])))
+  return { metric, array, cursor,
+    reductionPercent: array ? ((1 - cursor / array) * 100).toFixed(2) : 'N/A' }
+}))
+JS
+```
+
+Fresh ObjectIds cause checksums to differ from the recorded historical run; the six checksums within your own run must agree.
+
+For a live HTTP check, start Express, then stream the temporary author using the metadata value:
+
+```bash
+bash <<'BASH'
+set -euo pipefail
+AUTHOR=$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.env.BENCH_META,"utf8")).author)')
+COUNT=$(curl -fsS -N -G 'http://127.0.0.1:3000/articles/database/cursor' \
+  --data-urlencode "author=$AUTHOR" \
+  --data-urlencode 'limit=10000' \
+  --data-urlencode 'sort=_id' | wc -l)
+test "$COUNT" -eq 10000
+printf 'PASS: %s streamed documents.\n' "$COUNT"
+BASH
+```
+
+Expected: 10,000 lines. For `/stats` with the same author, expect 10,000 articles, one unique author, 25 unique categories, average 400 and 20 returned categories of 400 articles each.
+
+After all measurements, stop other writes. Delete only the verified temporary group. If any assertion fails, do not repeat blindly or broaden the filter.
+
+```bash
+node --env-file=.env --input-type=module - <<'JS'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { connectToDatabase } from './src/config/database.mjs'
+
+assert.equal(process.env.MONGODB_DB_NAME, 'express_studio_hw08')
+const metadata = JSON.parse(await readFile(process.env.BENCH_META, 'utf8'))
+assert.equal(metadata.database, 'express_studio_hw08')
+assert.equal(metadata.collection, 'articles')
+assert.equal(metadata.expectedDocuments, 10000)
+assert.match(metadata.runId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
+assert.equal(metadata.author, `HW08 Benchmark ${metadata.runId}`)
+
+const runs = (await readFile(process.env.HOME + '/hw08-benchmark-results.jsonl', 'utf8'))
+  .trim().split('\n').map(line => JSON.parse(line))
+assert.equal(runs.length, 6)
+assert.ok(runs.every(run => run.documents === 10000))
+assert.equal(new Set(runs.map(run => run.checksum)).size, 1)
+
+const { client, db } = await connectToDatabase()
+try {
+  assert.equal(db.databaseName, metadata.database)
+  const collection = db.collection('articles')
+  const filter = { author: metadata.author }
+  const originals = { author: { $ne: metadata.author } }
+  async function fingerprint(filter) {
+    const hash = createHash('sha256')
+    let count = 0
+    const cursor = collection.find(filter, { sort: { _id: 1 }, batchSize: 100 })
+    try {
+      for await (const document of cursor) {
+        hash.update(JSON.stringify(document) + '\n')
+        count += 1
+      }
+    } finally { await cursor.close() }
+    return { count, checksum: hash.digest('hex') }
+  }
+  const before = await fingerprint(originals)
+  const hash = createHash('sha256')
+  let count = 0
+  const cursor = collection.find(filter, {
+    projection: { _id: 1, title: 1, description: 1, category: 1, author: 1 },
+    sort: { _id: 1 }, batchSize: 100
+  })
+  try {
+    for await (const document of cursor) {
+      hash.update(JSON.stringify(document) + '\n')
+      count += 1
+    }
+  } finally { await cursor.close() }
+  assert.equal(count, 10000)
+  assert.equal(hash.digest('hex'), runs[0].checksum)
+  const result = await collection.deleteMany(filter)
+  assert.equal(result.acknowledged, true)
+  assert.equal(result.deletedCount, 10000)
+  assert.equal(await collection.countDocuments(filter), 0)
+  assert.deepEqual(await fingerprint(originals), before)
+  console.log('Cleanup PASS: original documents unchanged.')
+} finally {
+  await client.close()
+}
+JS
+```
+
+These reproduction commands are adapted from the recorded local benchmark workflow; the recorded run used additional HW07/HW08 integrity checks and has already been cleaned up.
+
+## Execution Plan Analysis
+
+Read-only `explain('executionStats')` results from the 10,012-document collection (12 sample + 10,000 benchmark documents). Only the default unique `_id_` index existed.
+
+| Query | Returned | Documents examined | Keys examined | Server ms | Main stages |
+|---|---:|---:|---:|---:|---|
+| Default ObjectId sort | 100 | 100 | 100 | 0 | IXSCAN, FETCH, LIMIT |
+| Full benchmark cursor | 10,000 | 10,012 | 10,012 | 21 | IXSCAN, FETCH, LIMIT |
+| Author/category filter | 100 | 2,488 | 2,488 | 4 | IXSCAN, FETCH, LIMIT |
+| Author filter, title sort | 100 | 10,012 | 0 | 14 | COLLSCAN, SORT |
+| Author filter, category sort | 100 | 10,012 | 0 | 15 | COLLSCAN, SORT |
+| Author filter, skip 9,000 | 100 | 9,112 | 9,112 | 14 | IXSCAN, FETCH, SKIP, LIMIT |
+
+The default index handles ObjectId sorting efficiently, while other sorts and deep offsets can examine much larger result sets. A reported 0 ms is a rounded server timing, not zero work. No additional indexes were created. Potential production candidates include `{ author: 1, _id: 1 }`, `{ author: 1, category: 1, _id: 1 }` and `{ author: 1, title: 1, _id: 1 }`; these candidates were not benchmarked. Choose indexes from actual workloads and account for write/storage costs. Keyset pagination is a future option for deep offsets.
+
+Example read-only explain:
+
+```javascript
+await collection.find(
+  { author: benchmarkAuthor },
+  { sort: { title: 1, _id: 1 }, limit: 100, batchSize: 100 }
+).explain('executionStats')
+```
+
+## Automated Testing
 
 ```bash
 yarn test
-```
-
-Run the tests in watch mode:
-
-```bash
 yarn test:watch
-```
-
-Generate a coverage report:
-
-```bash
 yarn test:coverage
 ```
 
-### Verified test results
+Verified on December 8, 2026:
 
 | Test group | Passed |
 |---|---:|
-| Existing HW06 regression tests | 171 |
-| MongoDB create operations | 32 |
-| MongoDB update and replace operations | 48 |
-| MongoDB delete operations | 39 |
-| MongoDB search and projection | 48 |
-| MongoDB security hardening | 10 |
-| Database workspace rendering | 8 |
-| Session and UX improvements | 8 |
-| Database client behaviour | 23 |
-| **Total** | **387** |
-| **Test files** | **26** |
+| Inherited regression tests (including bulk update hardening) | 389 |
+| MongoDB cursor and pagination | 83 |
+| Cursor lifecycle | 10 |
+| Aggregation | 59 |
+| Database workspace rendering | 37 |
+| Browser database client | 200 |
+| Demo UI contrast and typography | 12 |
+| **Total** | **790** |
+| **Test files** | **32** |
 
-### Homework 07 test files
+The six HW08-specific test files contain 401 tests and are included in the total. Run them separately with `yarn vitest run hw08`.
 
-| Test file | Scope |
-|---|---|
-| `hw07-mongodb-create.test.js` | Single and bulk insertion |
-| `hw07-mongodb-update.test.js` | Partial updates and replacement |
-| `hw07-mongodb-delete.test.js` | Single and bulk deletion |
-| `hw07-mongodb-search.test.js` | Filters and dynamic projection |
-| `hw07-mongodb-security.test.js` | Payload limits, safe output, and error handling |
-| `hw07-database-workspace.test.js` | Workspace HTML and assets |
-| `hw07-session-ux.test.js` | Session lifetime and renewal |
-| `hw07-database-client.test.js` | JavaScript client behaviour |
-
-The automated MongoDB tests use mocked database dependencies.
-
-The browser client tests use the actual JavaScript source, server-rendered HTML, JSDOM, and mocked HTTP responses.
-
-No real Atlas connection, database password, or `.env` file is required to run the automated test suite.
+MongoDB dependencies and HTTP responses are mocked in the automated suite; no Atlas credentials or `.env` are required. Browser tests use JSDOM and actual application sources, not a full browser layout engine.
 
 ## Quality Assurance
 
-### Code coverage
+### Coverage and validation
 
-Coverage verified on December 4, 2026 using Vitest 5.1.2 with the V8 provider:
+Final verification was performed on December 8, 2026 using Vitest 5.1.2 with the V8 coverage provider.
 
 | Metric | Coverage |
 |---|---:|
-| Statements | 95.74% |
-| Branches | 90.85% |
+| Statements | 96.58% |
+| Branches | 93.15% |
 | Functions | 100.00% |
-| Lines | 96.93% |
+| Lines | 97.53% |
 
-### Key MongoDB modules
+#### Key MongoDB modules
 
 | Module | Statements | Branches | Functions | Lines |
 |---|---:|---:|---:|---:|
+| Database controller | 98.38% | 97.22% | 100% | 98.31% |
+| Database validation | 99.48% | 99.38% | 100% | 100% |
 | Database router | 100% | 100% | 100% | 100% |
-| Database controller | 96.80% | 92.59% | 100% | 96.77% |
-| Database validation | 99.31% | 99.11% | 100% | 100% |
 | Database configuration | 100% | 100% | 100% | 100% |
 | Session middleware | 100% | 100% | 100% | 100% |
 
-These results apply to the files included in the Vitest coverage report.
+Browser scripts executed inside JSDOM are additionally tested but not represented by the backend V8 coverage percentages.
 
-Client-side behaviour is additionally verified through 23 dedicated tests.
+#### Final validation
 
-### HTML and CSS validation
-
-| Validation | Result |
+| Quality gate | Result |
 |---|---|
-| W3C Nu HTML Checker - 10 generated HTML pages | 0 errors |
-| W3C CSS Validator - 3 stylesheets | 0 errors |
-| JavaScript syntax validation | Passed |
-| Static preview validation | 10 HTML pages passed |
-| Automated regression suite | 387/387 passed |
+| Automated tests | 790/790 passed |
+| Test suites | 32/32 passed |
+| W3C Nu HTML Checker | 10 pages, 0 errors, 0 warnings |
+| W3C CSS Validator | 3 stylesheets, 0 errors |
+| JavaScript syntax | Passed |
+| Static preview validation | 10/10 pages passed |
+| Git diff validation | Passed |
+| Environment file protection | Passed |
 
-Final HTML/CSS validation was performed on December 4, 2026, after pre-submission hardening. All 10 generated HTML pages passed the W3C Nu HTML Checker, and all three stylesheets were manually verified using the W3C CSS Validator.
+The complete automated regression suite (790 tests), including 12 UI regression tests, and static preview checks (10 HTML pages) passed. Theme-aware metadata color tests cover the WCAG AA 4.5:1 threshold for the selected text/background pairs; this is not a full accessibility audit.
 
-### Live MongoDB verification
+### Live Atlas verification
 
-Live testing was performed using the interactive workspace connected to MongoDB Atlas.
+| Check group | Result |
+|---|---:|
+| HTTP smoke | 13/13 |
+| Advanced cursor and pagination | 17/17 |
+| Aggregation accuracy and invalid input | 27/27 |
+| Large HTTP stream | 1/1 |
+| Top 20 aggregation | 14/14 |
+| Cancellation and recovery | 10/10 |
+| **Live HTTP checks** | **82/82** |
+| Execution plans | 6/6 |
+| Direct-driver measurements | 6/6 |
 
-On December 4, 2026, the executable CRUD smoke test documented in this README was successfully run against MongoDB Atlas. All seven write operations, dynamic projection, authentication, logout, and temporary document cleanup produced the expected results.
+The large aggregation included all 25 benchmark categories and returned only the first 20 (8,000 articles in the breakdown, 10,000 in the total). The full collection had 10,012 articles, five authors and 29 categories; the average was 345.2413793103. After testing, exactly 10,000 tagged benchmark documents were deleted. All 12 HW08 sample documents and three original HW07 documents retained their SHA-256 fingerprints.
 
-A subsequent independent read-only verification confirmed that all three original documents retained their exact ObjectIds and field values, with no unexpected or temporary documents remaining.
+Cancellation tests with 12 documents verify client cancellation and subsequent server availability; the response may already have been delivered before cancellation. Mocked lifecycle tests cover cursor closure, backpressure and error handling. Immediate interruption of an in-flight Atlas operation was not demonstrated.
 
-The scenario covered:
-
-- Public document search and dynamic projection.
-- Passport registration and authenticated access.
-- Single and bulk insertion.
-- Single and bulk updates.
-- Full document replacement.
-- Single and bulk deletion.
-- Restoration of the original collection state.
-
-A separate read-only native-driver verification confirmed:
-
-| Data integrity check | Result |
-|---|---|
-| Atlas connection | Passed |
-| Original documents | 3/3 |
-| Original ObjectIds | Preserved |
-| Original field values | Preserved |
-| Temporary test documents | 0 |
-| MongoDB connection cleanup | Passed |
-
-The original collection contents were verified using strict equality against the initial sample documents.
+Manual browser review covered filtered and empty aggregation, sorted streaming, pagination, authentication, desktop/mobile layouts and both themes. Some individual post-logout and mobile control interactions were not independently confirmed in sampled video frames; their behavior is additionally covered by automated tests.
 
 ### Dependency security
-
-Run the production and full dependency audits:
 
 ```bash
 yarn audit --groups dependencies
 yarn audit
 ```
 
-Verified on December 4, 2026:
+Verified on December 8, 2026:
 
 | Audit | Packages audited | Reported vulnerabilities |
 |---|---:|---:|
 | Production dependencies | 141 | 0 |
 | All dependencies | 301 | 0 |
 
-Dependency audit results reflect the advisory database at the time of verification and do not guarantee the absence of undiscovered vulnerabilities.
+Audit findings depend on the advisory database at the time of execution and do not guarantee the absence of undiscovered vulnerabilities.
 
 ## Static GitHub Pages Preview
 
 The project includes a static preview generated from Express-rendered HTML.
 
-GitHub Pages: [Express Studio · Homework 07](https://andrii-dolzhenko.github.io/express-homework-07-mongodb-crud/)
+GitHub Pages: [Express Studio · Homework 08](https://andrii-dolzhenko.github.io/express-homework-08-mongodb-cursors-aggregation/)
 
 Build and validate the preview locally:
 
@@ -1137,7 +1413,7 @@ node scripts/build-pages-preview.mjs
 node scripts/check-pages-preview.mjs
 ```
 
-The generated `.pages-dist` directory contains 10 validated HTML pages.
+The generated `.pages-dist` directory contains 10 generated and structurally checked HTML pages.
 
 The build uses synthetic database fixtures and does not connect to MongoDB Atlas.
 
@@ -1146,6 +1422,8 @@ The build uses synthetic database fixtures and does not connect to MongoDB Atlas
 | Real MongoDB documents | Yes | No |
 | Sample database documents | Optional seed data | Yes |
 | MongoDB search and projection | Yes | Disabled |
+| Cursor streaming and pagination | Yes | Disabled |
+| Aggregation analytics | Live | Fixture-derived only |
 | MongoDB write operations | Yes | Disabled |
 | Passport authentication | Yes | Disabled |
 | Server-side sessions | Yes | Disabled |
@@ -1174,77 +1452,31 @@ The CI and static preview workflows do not require MongoDB Atlas credentials.
 ## Project Structure
 
 ```text
-express-homework-07-mongodb-crud/
-├── .github/
-│   └── workflows/
-│       ├── test.yml
-│       └── deploy-pages.yml
-├── scripts/
-│   ├── build-pages-preview.mjs
-│   ├── check-pages-preview.mjs
-│   └── pages-preview.js
-├── src/
-│   ├── __test__/
-│   │   ├── hw07-database-client.test.js
-│   │   ├── hw07-database-workspace.test.js
-│   │   ├── hw07-mongodb-create.test.js
-│   │   ├── hw07-mongodb-delete.test.js
-│   │   ├── hw07-mongodb-search.test.js
-│   │   ├── hw07-mongodb-security.test.js
-│   │   ├── hw07-mongodb-update.test.js
-│   │   ├── hw07-session-ux.test.js
-│   │   └── ... (existing regression tests)
-│   ├── config/
-│   │   ├── database.mjs
-│   │   ├── passport.mjs
-│   │   ├── serverLifecycle.mjs
-│   │   └── theme.mjs
-│   ├── controllers/
-│   │   ├── articles.mjs
-│   │   ├── databaseArticles.mjs
-│   │   └── ...
-│   ├── data/
-│   ├── middlewares/
-│   │   ├── databaseValidation.mjs
-│   │   ├── requireAuth.mjs
-│   │   ├── session.mjs
-│   │   └── ...
-│   ├── public/
-│   │   ├── css/
-│   │   │   ├── database.css
-│   │   │   ├── demo.css
-│   │   │   └── styles.css
-│   │   ├── js/
-│   │   │   ├── database.js
-│   │   │   └── demo.js
-│   │   ├── favicon.ico
-│   │   └── favicon.svg
-│   ├── routes/
-│   │   ├── databaseArticles.mjs
-│   │   ├── index.mjs
-│   │   └── ...
-│   ├── utils/
-│   ├── views/
-│   │   ├── articles/
-│   │   │   ├── database.ejs
-│   │   │   ├── details.ejs
-│   │   │   └── list.ejs
-│   │   ├── users/
-│   │   ├── demo.pug
-│   │   └── demo-icon.pug
-│   ├── app.mjs
-│   └── server.mjs
-├── .env.example
-├── .gitignore
-├── .prettierrc
-├── package.json
-├── README.md
-├── vitest.config.js
-├── vitest.setup.js
-└── yarn.lock
+src/
+  app.mjs                        Express application
+  server.mjs                     HTTP startup
+  config/database.mjs            Atlas connection
+  config/serverLifecycle.mjs     Graceful shutdown
+  controllers/databaseArticles.mjs
+  controllers/articles.mjs
+  middlewares/databaseValidation.mjs
+  routes/databaseArticles.mjs
+  views/articles/database.ejs
+  views/demo.pug
+  public/css/
+  public/js/
+  __test__/                      32 automated test files
+scripts/
+  benchmark-cursors.mjs
+  build-pages-preview.mjs
+  check-pages-preview.mjs
+  pages-preview.js
+.github/workflows/
+.env.example
+package.json
+yarn.lock
+README.md
 ```
-
-The tree highlights the main project components.
 
 ## Security and Limitations
 
@@ -1264,6 +1496,12 @@ The tree highlights the main project components.
 - MongoDB JSON request bodies are limited to 1 MB.
 - Bulk insertion is limited to 50 documents per request.
 - JSON search responses are limited to 100 documents.
+- Cursor streaming is capped at 10,000 documents; paginated reads at 100 documents per page and skip at 10,000.
+- Driver batches, HTTP buffers and server-side sorting still consume memory. Streaming avoids retaining the entire result array but does not guarantee constant total memory or eliminate server-side sort costs.
+- Advanced reads and aggregation use `maxTimeMS: 10000`; this is a MongoDB operation setting, not an end-to-end HTTP deadline.
+- On a client disconnect, cursor iteration stops when the pending iteration returns control; immediate cancellation of an in-flight MongoDB operation is not guaranteed. Cleanup failures are logged without leaking internals.
+- `$facet` has its own 100 MB limit and cannot spill to disk; `allowDiskUse: true` does not remove this restriction. The final aggregation document is also subject to BSON size limits. Top 20 bounds the returned breakdown, not intermediate group cardinality.
+- Offset pagination is deterministic for unchanged data, not a snapshot across concurrent writes. Deep offsets can be inefficient.
 - Ordered batch insertion can partially succeed before an error occurs.
 - Multi-document operations are not transactional.
 - The application does not automatically repeat unsuccessful write requests. The MongoDB driver may retry eligible writes according to its `retryWrites=true` configuration. Check the database before manually retrying an uncertain write.
