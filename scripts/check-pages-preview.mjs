@@ -4,7 +4,7 @@ import { resolve, join, extname } from 'node:path'
 import { JSDOM } from 'jsdom'
 
 const ROOT = resolve('.pages-dist')
-const BASE = (process.env.PAGES_BASE_PATH || '/express-homework-07-mongodb-crud').replace(/\/$/, '')
+const BASE = (process.env.PAGES_BASE_PATH || '/express-homework-08-mongodb-cursors-aggregation').replace(/\/$/, '')
 const ORIGIN = 'https://andrii-dolzhenko.github.io'
 const pages = []
 
@@ -109,6 +109,263 @@ async function main() {
       databasePage.querySelector('.db-session .db-hint')?.textContent !== 'Session renewal is available only in the local application.') {
     throw new Error('Invalid database preview content')
   }
+
+  const requireElement = id => {
+    const element = databasePage.getElementById(id)
+
+    if (!element) {
+      throw new Error('Missing HW08 preview element: ' + id)
+    }
+
+    return element
+  }
+
+  const expectText = (id, expected) => {
+    const actual = requireElement(id).textContent.trim()
+
+    if (actual !== String(expected)) {
+      throw new Error(
+        'Unexpected preview content for ' + id +
+        ': expected ' + expected + ', received ' + actual
+      )
+    }
+  }
+
+  const cards = [...databasePage.querySelectorAll('.database-card')]
+  const authors = new Set()
+  const categories = new Map()
+
+  for (const card of cards) {
+    const author = card.querySelector('.database-author')
+      ?.textContent.trim().replace(/^By /, '')
+
+    const category = card.querySelector('.record-kicker')
+      ?.textContent.trim()
+
+    if (author) authors.add(author)
+
+    if (category) {
+      categories.set(
+        category,
+        (categories.get(category) || 0) + 1
+      )
+    }
+
+    if (!card.querySelector('.record-id')
+      ?.textContent.startsWith('Sample ObjectId:')) {
+      throw new Error('Sample document ID is not identified')
+    }
+  }
+
+  const categorized = [...categories.values()]
+    .reduce((sum, count) => sum + count, 0)
+
+  const average = categories.size
+    ? categorized / categories.size
+    : 0
+
+  const format = value => new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: 2
+  }).format(value)
+
+  expectText('db-stats-total', format(cards.length))
+  expectText('db-stats-authors', format(authors.size))
+  expectText('db-stats-categories', format(categories.size))
+  expectText('db-stats-average', format(average))
+
+  expectText(
+    'db-stats-status',
+    'Sample statistics calculated during the static build. No live MongoDB aggregation was executed.'
+  )
+
+  const expectedCategories = [...categories.entries()]
+    .sort((left, right) =>
+      right[1] - left[1] ||
+      left[0].localeCompare(right[0], 'en')
+    )
+    .slice(0, 20)
+
+  const list = requireElement('db-category-list')
+  const rows = [...list.children]
+
+  if (rows.length !== expectedCategories.length ||
+      list.hidden !== (rows.length === 0)) {
+    throw new Error('Invalid static category breakdown')
+  }
+
+  if (requireElement('db-stats-empty').hidden !== (rows.length > 0)) {
+    throw new Error('Invalid analytics empty state')
+  }
+
+  for (const [index, [category, count]] of expectedCategories.entries()) {
+    const row = rows[index]
+    const meter = row.querySelector('progress')
+
+    if (row.tagName !== 'LI' ||
+        row.querySelector('.db-category-meta span')
+          ?.textContent !== category ||
+        row.querySelector('.db-category-meta strong')
+          ?.textContent !== format(count) ||
+        !meter ||
+        meter.max !== cards.length ||
+        meter.value !== count ||
+        meter.getAttribute('aria-label') !==
+          category + ': ' + count + ' of ' + cards.length + ' sample articles') {
+      throw new Error('Invalid static category statistics: ' + category)
+    }
+  }
+
+  for (const id of [
+    'db-load-stats',
+    'db-cursor-fields',
+    'db-sort',
+    'db-order',
+    'db-limit',
+    'db-skip',
+    'db-stream',
+    'db-load-page',
+    'db-prev-page',
+    'db-next-page',
+    'db-cancel-stream'
+  ]) {
+    if (!requireElement(id).disabled) {
+      throw new Error('Enabled server-dependent HW08 control: ' + id)
+    }
+  }
+
+  expectText('db-stream-count', '0')
+  expectText('db-preview-count', '0')
+
+  expectText(
+    'db-cursor-status',
+    'Static preview. Live cursor operations are disabled.'
+  )
+
+  expectText(
+    'db-stream-output',
+    'Static preview: no NDJSON stream executed. Start the local Express server to receive documents incrementally.'
+  )
+
+  expectText(
+    'db-request',
+    'Example: GET /articles/database/cursor?sort=_id&order=asc&limit=20'
+  )
+
+  expectText(
+    'db-response',
+    'Static preview: no live API response.'
+  )
+
+  for (const page of ['index.html', 'demo/index.html']) {
+    const dom = new JSDOM(
+      await readFile(join(ROOT, page), 'utf8')
+    )
+
+    try {
+      const dashboard = dom.window.document
+
+      if (dashboard.querySelector('.decoration-center')
+          ?.textContent.trim() !== 'E8') {
+        throw new Error('Incorrect hero branding: ' + page)
+      }
+
+      const features = dashboard.querySelector('.demo-tags')
+        ?.textContent || ''
+
+      for (const feature of [
+        'NDJSON Streaming',
+        'Sort / Limit / Skip',
+        'Aggregation Pipeline'
+      ]) {
+        if (!features.includes(feature)) {
+          throw new Error('Missing HW08 feature: ' + feature)
+        }
+      }
+    } finally {
+      dom.window.close()
+    }
+  }
+
+  const previewClient = await readFile(
+    join(ROOT, 'assets/js/pages-preview.js'),
+    'utf8'
+  )
+
+  for (const file of pages) {
+    const dom = new JSDOM(await readFile(file, 'utf8'), {
+      url: ORIGIN + BASE + '/',
+      runScripts: 'outside-only'
+    })
+
+    try {
+      const doc = dom.window.document
+
+      let networkCalls = 0
+
+      const rejectNetwork = () => {
+        networkCalls += 1
+        throw new Error('Network request is forbidden in static preview')
+      }
+
+      dom.window.fetch = rejectNetwork
+      dom.window.XMLHttpRequest = rejectNetwork
+      dom.window.WebSocket = rejectNetwork
+      dom.window.EventSource = rejectNetwork
+
+      Object.defineProperty(dom.window.navigator, 'sendBeacon', {
+        configurable: true,
+        value: rejectNetwork
+      })
+
+      dom.window.eval(previewClient)
+
+      const controls = [...doc.querySelectorAll(
+        '[data-preview-theme], [data-theme-choice]'
+      )]
+
+      if (controls.length === 0) {
+        throw new Error('Missing preview theme controls: ' + file)
+      }
+
+      for (const theme of ['dark', 'light']) {
+        const button = controls.find(control =>
+          (control.dataset.previewTheme ||
+           control.dataset.themeChoice) === theme
+        )
+
+        if (!button || button.disabled) {
+          throw new Error('Missing enabled theme button: ' + file)
+        }
+
+        button.click()
+
+        if (doc.documentElement.dataset.theme !== theme) {
+          throw new Error('Theme switching failed: ' + file)
+        }
+
+        for (const control of controls) {
+          const selected = (control.dataset.previewTheme ||
+            control.dataset.themeChoice) === theme
+
+          if (control.getAttribute('aria-pressed') !== String(selected)) {
+            throw new Error('Invalid theme accessibility state: ' + file)
+          }
+        }
+      }
+
+      if (networkCalls !== 0 || doc.cookie !== '') {
+        throw new Error('Static theme attempted server access: ' + file)
+      }
+    } finally {
+      dom.window.close()
+    }
+  }
+
+  console.log('Verified fixture-derived analytics and category statistics.')
+  console.log('Verified disabled cursor, pagination and aggregation controls.')
+  console.log('Verified zero streaming counters and static HTTP inspector.')
+  console.log('Verified E8 hero branding and HW08 feature descriptions.')
+  console.log('Verified light/dark switching without API calls or cookies.')
 
   const originalIcon = await readFile(resolve('src/public/favicon.ico'))
   for (const file of ['favicon.ico', 'assets/favicon.ico']) {

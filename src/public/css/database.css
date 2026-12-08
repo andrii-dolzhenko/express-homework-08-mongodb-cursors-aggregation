@@ -1,4 +1,4 @@
-/* HW07 MongoDB workspace: shared Express Studio design tokens. */
+/* HW08 MongoDB workspace: shared Express Studio design tokens. */
 
 .db-workspace {
   display: grid;
@@ -8,15 +8,9 @@
 
 .db-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px;
-  align-items: start;
-}
-
-.db-column {
-  display: grid;
-  gap: 22px;
-  min-width: 0;
+  align-items: stretch;
 }
 
 .db-panel {
@@ -182,5 +176,145 @@
 
   .db-actions > .db-button {
     flex: 1 1 100%;
+  }
+}
+
+/* HW08 cursor explorer and aggregation analytics. */
+
+.db-section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.db-section-header > div {
+  min-width: 0;
+}
+
+.db-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.db-kpi {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.db-kpi dt {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.db-kpi dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.db-category-list {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.db-category-row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.db-category-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.db-category-meta strong {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.db-category-meter {
+  display: block;
+  width: 100%;
+  height: 10px;
+  accent-color: #0b7e88;
+}
+
+.db-read-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.db-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.db-stream-actions {
+  margin-top: 12px;
+}
+
+.db-stream-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.db-stream-summary > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+}
+
+.db-stream-summary strong {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 800px) {
+  .db-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .db-read-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .db-kpi {
+    padding: 14px;
+  }
+
+  .db-section-header > .db-button {
+    width: 100%;
   }
 }

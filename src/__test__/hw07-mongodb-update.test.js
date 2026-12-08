@@ -365,6 +365,51 @@ describe('HW07 MongoDB update and replace operations', () => {
     expect(updateMany).toHaveBeenCalledTimes(1)
   })
 
+  test('warns about partial changes after a bulk update conflict', async () => {
+    updateMany.mockRejectedValueOnce(
+      Object.assign(new Error('PRIVATE_BULK_CONFLICT'), {
+        code: 11000
+      })
+    )
+
+    const response = await write('patch', ROUTE + '/many')
+      .send(BULK_UPDATE)
+
+    expect(response.status).toBe(409)
+
+    expect(response.body).toEqual({
+      error: 'Duplicate document conflict',
+      warning: 'Some documents may have been updated. Check the database before retrying.'
+    })
+
+    expect(response.text)
+      .not.toContain('PRIVATE_BULK_CONFLICT')
+
+    expect(updateMany).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not report partial changes for a single update conflict', async () => {
+    updateOne.mockRejectedValueOnce(
+      Object.assign(new Error('PRIVATE_SINGLE_CONFLICT'), {
+        code: 11000
+      })
+    )
+
+    const response = await write('patch')
+      .send({ title: 'Conflicting title' })
+
+    expect(response.status).toBe(409)
+
+    expect(response.body).toEqual({
+      error: 'Duplicate document conflict'
+    })
+
+    expect(response.text)
+      .not.toContain('PRIVATE_SINGLE_CONFLICT')
+
+    expect(updateOne).toHaveBeenCalledTimes(1)
+  })
+
   test('returns 409 for replacement conflicts', async () => {
     replaceOne.mockRejectedValueOnce(
       Object.assign(new Error('PRIVATE_DUPLICATE_ERROR'), {

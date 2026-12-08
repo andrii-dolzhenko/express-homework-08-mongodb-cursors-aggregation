@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom'
 import { app } from '../src/app.mjs'
 
 const OUTPUT = resolve('.pages-dist')
-const BASE = (process.env.PAGES_BASE_PATH || '/express-homework-07-mongodb-crud').replace(/\/$/, '')
+const BASE = (process.env.PAGES_BASE_PATH || '/express-homework-08-mongodb-cursors-aggregation').replace(/\/$/, '')
 
 
 if (!/^\/[a-zA-Z0-9/_-]+$/.test(BASE)) {
@@ -39,7 +39,7 @@ const previewArticles = [
 ]
 
 app.locals.database = {
-  databaseName: 'express_studio_hw07',
+  databaseName: 'express_studio_hw08',
   collection(name) {
     if (name !== 'articles') {
       throw new Error('Unexpected preview collection: ' + name)
@@ -128,13 +128,13 @@ function disableServerControls(document) {
   }
   update('.demo-intro .eyebrow', 'STATIC PREVIEW · GITHUB PAGES')
   update('.demo-intro .lead',
-    'Explore the Express interface and sample database documents. Live MongoDB Atlas, authentication and server-side sessions require the locally running application.')
+    'Explore sample collection analytics, MongoDB cursor controls, pagination and document operations. Live database queries, authentication and sessions require the locally running Express application.')
   update('#database-title', 'MongoDB Atlas preview')
   update('#database-title ~ .status-meta div:last-child dd', 'Static read-only preview')
   update('#database-title + p',
-    'Sample documents demonstrate the database interface. No live Atlas connection is used.')
+    'Sample documents and calculated collection statistics demonstrate the database workspace. Live cursor streaming, pagination, aggregation and CRUD require local Express.')
   update('a.quick-link[href="/articles/database"] small',
-    'Static sample documents')
+    'Sample analytics and cursor interface')
   update('#access-title', 'Protected access preview')
   update('#session-title', 'Visit counter preview')
   update('#session-title + p', 'The live visit counter requires local Express.')
@@ -147,7 +147,7 @@ function disableServerControls(document) {
   update('#session-feedback', 'The visit counter requires an Express server.')
   update('.status-topline span:last-child', 'STATIC PREVIEW')
   update('.demo-disclaimer',
-    'Static visual preview. Local Express is required for live MongoDB queries, Passport authentication, sessions and REST mutations.')
+    'Static visual preview. Local Express is required for live cursor streaming, pagination, aggregation, Passport authentication, sessions and REST mutations.')
 
   const dot = document.querySelector('.status-live-dot')
   if (dot) dot.remove()
@@ -177,9 +177,108 @@ function previewBanner(document) {
   strong.textContent = 'Static preview'
   const span = document.createElement('span')
   span.textContent =
-    'These pages were rendered by Express during the build using sample data. Theme colors work in this browser. Live MongoDB Atlas, authentication, sessions and API changes require yarn start locally.'
+    'These pages were rendered by Express during the build using sample data. Theme colors work in this browser. Live MongoDB cursors, pagination, aggregation, authentication, sessions and API changes require yarn start locally.'
   banner.append(strong, span)
   main.prepend(banner)
+}
+
+function renderPreviewStatistics(document) {
+  const authors = new Set()
+  const categories = new Map()
+
+  for (const article of previewArticles) {
+    if (typeof article.author === 'string' && article.author.trim()) {
+      authors.add(article.author)
+    }
+
+    if (typeof article.category === 'string' && article.category.trim()) {
+      categories.set(
+        article.category,
+        (categories.get(article.category) || 0) + 1
+      )
+    }
+  }
+
+  const total = previewArticles.length
+
+  const categorized = [...categories.values()]
+    .reduce((sum, count) => sum + count, 0)
+
+  const average = categories.size
+    ? categorized / categories.size
+    : 0
+
+  const metrics = {
+    'db-stats-total': total,
+    'db-stats-authors': authors.size,
+    'db-stats-categories': categories.size,
+    'db-stats-average': average
+  }
+
+  const format = value => new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: 2
+  }).format(value)
+
+  const get = id => {
+    const element = document.getElementById(id)
+
+    if (!element) {
+      throw new Error('Missing analytics preview element: ' + id)
+    }
+
+    return element
+  }
+
+  for (const [id, value] of Object.entries(metrics)) {
+    get(id).textContent = format(value)
+  }
+
+  get('db-stats-status').textContent =
+    'Sample statistics calculated during the static build. No live MongoDB aggregation was executed.'
+
+  const list = get('db-category-list')
+  list.replaceChildren()
+
+  const entries = [...categories.entries()]
+    .sort((left, right) =>
+      right[1] - left[1] ||
+      left[0].localeCompare(right[0], 'en')
+    )
+    .slice(0, 20)
+
+  for (const [category, count] of entries) {
+    const row = document.createElement('li')
+    row.className = 'db-category-row'
+
+    const meta = document.createElement('div')
+    meta.className = 'db-category-meta'
+
+    const label = document.createElement('span')
+    label.textContent = category
+
+    const value = document.createElement('strong')
+    value.textContent = format(count)
+
+    const meter = document.createElement('progress')
+    meter.className = 'db-category-meter'
+    meter.max = total
+    meter.value = count
+
+    meter.setAttribute(
+      'aria-label',
+      category + ': ' + count + ' of ' + total + ' sample articles'
+    )
+
+    meta.append(label, value)
+    row.append(meta, meter)
+    list.append(row)
+  }
+
+  list.hidden = entries.length === 0
+
+  const empty = get('db-stats-empty')
+  empty.hidden = entries.length > 0
+  empty.textContent = 'No sample categories available.'
 }
 
 function prepare(html, isDashboard = false) {
@@ -194,7 +293,7 @@ function prepare(html, isDashboard = false) {
     document.querySelector('.page-heading .eyebrow').textContent =
       'MONGODB ATLAS · STATIC PREVIEW'
     document.querySelector('.page-heading .lead').textContent =
-      'These sample documents illustrate the MongoDB Atlas interface. No live database connection is used.'
+      'Explore sample collection statistics, cursor controls and document cards. Live MongoDB queries require the local Express application.'
     document.querySelector('.database-status').textContent =
       'Static sample data'
     const access = document.querySelector('#database-access')
@@ -207,20 +306,27 @@ function prepare(html, isDashboard = false) {
 
     const feedback = document.querySelector('#db-feedback')
     if (feedback) {
-      feedback.textContent = 'Queries and write operations require the local server.'
+      feedback.textContent = 'Live queries, cursor streaming, pagination, aggregation and writes require the local server.'
     }
+
+    renderPreviewStatistics(document)
 
     const staticText = {
       '.db-session .db-hint': 'Session renewal is available only in the local application.',
       '.db-session a.db-button': 'View authentication preview',
+      '#db-analytics-title + .db-hint': 'These statistics are calculated from sample documents during the static build.',
+      '#db-cursor-title + .db-hint': 'The cursor interface is shown for demonstration. Start Express locally to stream documents and load paginated results.',
+      '#db-cursor-status': 'Static preview. Live cursor operations are disabled.',
+      '#db-stream-output': 'Static preview: no NDJSON stream executed. Start the local Express server to receive documents incrementally.',
+      '#db-limit-hint': 'Live streaming supports 1–10,000 documents. Pagination supports 1–100 documents per page. These controls are disabled in the static preview.',
       '#db-query-title + .db-hint': 'Search and projection require local Express.',
       '#db-operation-title + .db-hint': 'Document operations are disabled in this static preview.',
       '#db-operation-hint': 'Run yarn start locally to load and execute example requests.',
-      '#db-request': 'Example: GET /articles/database/search',
+      '#db-request': 'Example: GET /articles/database/cursor?sort=_id&order=asc&limit=20',
       '#db-response': 'Static preview: no live API response.',
       '.db-inspector a.db-button': 'Reload sample documents',
       '.db-inspector a.db-button + .db-hint': 'These sample cards do not reflect live database changes.',
-      '[aria-labelledby="records-title"] > .db-hint': 'Showing three sample documents.'
+      '[aria-labelledby="records-title"] > .db-hint': 'Showing ' + previewArticles.length + ' sample documents.'
     }
     for (const [selector, message] of Object.entries(staticText)) {
       const node = document.querySelector(selector)
@@ -352,7 +458,7 @@ try {
 
   console.log('Exported static dashboard, icon, and ' +
     (3 + users.length + articles.length) + ' PUG/EJS pages into .pages-dist')
-  console.log('MongoDB uses sample documents; auth/session actions are disabled; themes are client-only.')
+  console.log('MongoDB statistics use sample documents; live database and auth/session actions are disabled; themes are client-only.')
 } catch (error) {
   exitCode = 1
   console.error('Static Pages export failed:', error)

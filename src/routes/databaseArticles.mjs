@@ -8,7 +8,10 @@ import {
   replaceDatabaseArticle,
   deleteDatabaseArticle,
   deleteDatabaseArticles,
-  searchDatabaseArticles
+  searchDatabaseArticles,
+  streamDatabaseArticles,
+  paginateDatabaseArticles,
+  getDatabaseArticleStats
 } from '../controllers/databaseArticles.mjs'
 import { requireAuth } from '../middlewares/requireAuth.mjs'
 import {
@@ -20,12 +23,33 @@ import {
   validateDatabaseBulkUpdate,
   validateDatabaseSingleDelete,
   validateDatabaseBulkDelete,
-  validateDatabaseSearch
+  validateDatabaseSearch,
+  validateDatabaseCursor,
+  validateDatabasePagination,
+  validateDatabaseStats
 } from '../middlewares/databaseValidation.mjs'
 
 const router = Router()
 
 router.get('/', listDatabaseArticles)
+
+router.get(
+  '/cursor',
+  validateDatabaseCursor,
+  streamDatabaseArticles
+)
+
+router.get(
+  '/paginated',
+  validateDatabasePagination,
+  paginateDatabaseArticles
+)
+
+router.get(
+  '/stats',
+  validateDatabaseStats,
+  getDatabaseArticleStats
+)
 
 router.get(
   '/search',

@@ -273,12 +273,32 @@
 .status-topline { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; color: #b6dce2; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.14em; }
 .status-card h2 { color: #f4fcff; font-size: 1.08rem; }
 .auth-state-label { margin: 10px 0 8px; color: #b5f5ef; font-size: clamp(1.4rem, 3vw, 1.8rem); font-weight: 800; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+.auth-state-label.is-authenticated {
+  font-size: clamp(0.95rem, 2vw, 1.1rem);
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
 .status-description { margin: 0; color: #bbd2df; font-size: 0.85rem; }
 .status-rule { height: 1px; background: rgb(255 255 255 / 16%); margin-block: 23px; }
 .status-meta { display: grid; gap: 15px; margin: 0; }
 .status-meta div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 15px; }
-.status-meta dt { color: #bbd2df; font-size: 0.8rem; }
-.status-meta dd { margin: 0; color: #f4fcff; font-size: 0.8rem; font-weight: 750; }
+.status-meta dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.status-meta dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.status-card .status-meta dt { color: #bbd2df; }
+.status-card .status-meta dd { color: #f4fcff; }
 
 .info-card p:not(.panel-eyebrow):not(.demo-feedback) { margin: 11px 0 20px; color: var(--muted); font-size: 0.86rem; }
 

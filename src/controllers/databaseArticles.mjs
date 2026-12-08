@@ -141,6 +141,15 @@ export async function updateDatabaseArticles(req, res) {
 
     return sendUpdateResult(result, res, false)
   } catch (error) {
+    if (error?.code === 11000) {
+      console.error('[DATABASE] Article bulk update conflict')
+
+      return res.status(409).json({
+        error: 'Duplicate document conflict',
+        warning: 'Some documents may have been updated. Check the database before retrying.'
+      })
+    }
+
     return handleDatabaseError(error, res)
   }
 }
@@ -223,6 +232,35 @@ export async function deleteDatabaseArticles(req, res) {
   }
 }
 
+export function serializeDatabaseArticle(record, selectedFields) {
+  const document = {}
+
+  for (const field of selectedFields) {
+    if (!Object.hasOwn(record, field)) continue
+
+    const value = record[field]
+
+    if (field === '_id') {
+      if (value instanceof ObjectId) {
+        document[field] = value.toHexString()
+      } else if (
+        typeof value === 'string' &&
+        /^[a-fA-F0-9]{24}$/.test(value)
+      ) {
+        document[field] = value
+      }
+
+      continue
+    }
+
+    if (typeof value === 'string') {
+      document[field] = value
+    }
+  }
+
+  return document
+}
+
 const SEARCH_LIMIT = 100
 
 export async function searchDatabaseArticles(req, res) {
@@ -244,34 +282,9 @@ export async function searchDatabaseArticles(req, res) {
       .toArray()
 
     // Return only selected fields with safe scalar values.
-    const documents = records.map(record => {
-      const document = {}
-
-      for (const field of req.selectedFields) {
-        if (!Object.hasOwn(record, field)) continue
-
-        const value = record[field]
-
-        if (field === '_id') {
-          if (value instanceof ObjectId) {
-            document[field] = value.toHexString()
-          } else if (
-            typeof value === 'string' &&
-            /^[a-fA-F0-9]{24}$/.test(value)
-          ) {
-            document[field] = value
-          }
-
-          continue
-        }
-
-        if (typeof value === 'string') {
-          document[field] = value
-        }
-      }
-
-      return document
-    })
+    const documents = records.map(record =>
+      serializeDatabaseArticle(record, req.selectedFields)
+    )
 
     return res.status(200).json({
       count: documents.length,
@@ -283,5 +296,290 @@ export async function searchDatabaseArticles(req, res) {
     return res.status(503).json({
       error: 'Database unavailable'
     })
+  }
+}
+
+const READ_TIMEOUT_MS = 10000
+const CURSOR_BATCH_SIZE = 100
+
+function createReadCursor(req) {
+  return req.app.locals.database.collection('articles').find(
+    req.validatedFilter,
+    {
+      projection: req.validatedProjection,
+      sort: req.validatedSort,
+      skip: req.validatedSkip,
+      limit: req.validatedLimit,
+      batchSize: CURSOR_BATCH_SIZE,
+      maxTimeMS: READ_TIMEOUT_MS
+    }
+  )
+}
+
+async function closeReadCursor(cursor) {
+  if (!cursor) return
+
+  try {
+    await cursor.close()
+  } catch {
+    console.error('[DATABASE] Cursor cleanup failed')
+  }
+}
+
+function waitForDrain(res) {
+  return new Promise(resolve => {
+    function cleanup() {
+      res.off('drain', onDrain)
+      res.off('close', onClose)
+      res.off('error', onClose)
+    }
+
+    function onDrain() {
+      cleanup()
+      resolve(true)
+    }
+
+    function onClose() {
+      cleanup()
+      resolve(false)
+    }
+
+    res.once('drain', onDrain)
+    res.once('close', onClose)
+    res.once('error', onClose)
+
+    if (res.destroyed || res.writableEnded) {
+      onClose()
+    }
+  })
+}
+
+export async function streamDatabaseArticles(req, res) {
+  if (!req.app.locals.database) {
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  }
+
+  let cursor
+  let disconnected = false
+
+  function onClose() {
+    disconnected = true
+  }
+
+  res.once('close', onClose)
+
+  try {
+    cursor = createReadCursor(req)
+
+    res.status(200)
+    res.set('Content-Type', 'application/x-ndjson; charset=utf-8')
+    res.set('Cache-Control', 'no-store')
+    res.set('X-Content-Type-Options', 'nosniff')
+
+    for await (const record of cursor) {
+      if (disconnected || res.destroyed) break
+
+      const document = serializeDatabaseArticle(
+        record,
+        req.selectedFields
+      )
+
+      const line = JSON.stringify(document) + '\n'
+
+      if (!res.write(line)) {
+        const writable = await waitForDrain(res)
+
+        if (!writable) {
+          disconnected = true
+          if (!res.destroyed && !res.writableEnded) {
+            res.destroy()
+          }
+          break
+        }
+      }
+    }
+
+    if (!disconnected && !res.destroyed) {
+      res.end()
+    }
+  } catch {
+    console.error('[DATABASE] Article cursor failed')
+
+    if (disconnected || res.destroyed) return
+
+    if (res.headersSent) {
+      res.destroy()
+      return
+    }
+
+    res.removeHeader('Content-Type')
+
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  } finally {
+    res.off('close', onClose)
+    await closeReadCursor(cursor)
+  }
+}
+
+export async function paginateDatabaseArticles(req, res) {
+  if (!req.app.locals.database) {
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  }
+
+  let cursor
+
+  try {
+    cursor = createReadCursor(req)
+
+    const documents = []
+
+    for await (const record of cursor) {
+      if (res.destroyed) return
+
+      documents.push(
+        serializeDatabaseArticle(record, req.selectedFields)
+      )
+    }
+
+    return res.status(200).json({
+      count: documents.length,
+      skip: req.validatedSkip,
+      limit: req.validatedLimit,
+      documents
+    })
+  } catch {
+    console.error('[DATABASE] Article pagination failed')
+
+    if (res.destroyed) return
+
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  } finally {
+    await closeReadCursor(cursor)
+  }
+}
+
+const STATS_CATEGORY_LIMIT = 20
+
+function validStatsField(field) {
+  return {
+    $match: {
+      $expr: {
+        $cond: [
+          { $eq: [{ $type: `$${field}` }, 'string'] },
+          { $ne: [{ $trim: { input: `$${field}` } }, ''] },
+          false
+        ]
+      }
+    }
+  }
+}
+
+export async function getDatabaseArticleStats(req, res) {
+  const database = req.app.locals.database
+
+  if (!database) {
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  }
+
+  let cursor
+
+  try {
+    const pipeline = [
+      { $match: req.validatedFilter },
+      {
+        $project: {
+          _id: 0,
+          author: 1,
+          category: 1
+        }
+      },
+      {
+        $facet: {
+          totals: [
+            { $count: 'count' }
+          ],
+          authors: [
+            validStatsField('author'),
+            { $group: { _id: '$author' } },
+            { $count: 'count' }
+          ],
+          categorySummary: [
+            validStatsField('category'),
+            {
+              $group: {
+                _id: '$category',
+                count: { $sum: 1 }
+              }
+            },
+            {
+              $group: {
+                _id: null,
+                count: { $sum: 1 },
+                average: { $avg: '$count' }
+              }
+            }
+          ],
+          categories: [
+            validStatsField('category'),
+            {
+              $group: {
+                _id: '$category',
+                count: { $sum: 1 }
+              }
+            },
+            { $sort: { count: -1, _id: 1 } },
+            { $limit: STATS_CATEGORY_LIMIT },
+            {
+              $project: {
+                _id: 0,
+                category: '$_id',
+                count: 1
+              }
+            }
+          ]
+        }
+      }
+    ]
+
+    cursor = database.collection('articles').aggregate(
+      pipeline,
+      {
+        maxTimeMS: READ_TIMEOUT_MS,
+        allowDiskUse: true
+      }
+    )
+
+    const result = await cursor.next()
+
+    if (res.destroyed) return
+
+    return res.status(200).json({
+      totalArticles: result?.totals?.[0]?.count ?? 0,
+      uniqueAuthors: result?.authors?.[0]?.count ?? 0,
+      uniqueCategories: result?.categorySummary?.[0]?.count ?? 0,
+      averageArticlesPerCategory:
+        result?.categorySummary?.[0]?.average ?? 0,
+      categories: result?.categories ?? []
+    })
+  } catch {
+    console.error('[DATABASE] Article aggregation failed')
+
+    if (res.destroyed) return
+
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  } finally {
+    await closeReadCursor(cursor)
   }
 }

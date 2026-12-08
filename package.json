@@ -1,5 +1,5 @@
 {
-  "name": "express-homework-07-mongodb-crud",
+  "name": "express-homework-08-mongodb-cursors-aggregation",
   "version": "1.0.0",
   "main": "src/server.mjs",
   "license": "UNLICENSED",
