@@ -141,6 +141,15 @@ export async function updateDatabaseArticles(req, res) {
 
     return sendUpdateResult(result, res, false)
   } catch (error) {
+    if (error?.code === 11000) {
+      console.error('[DATABASE] Article bulk update conflict')
+
+      return res.status(409).json({
+        error: 'Duplicate document conflict',
+        warning: 'Some documents may have been updated. Check the database before retrying.'
+      })
+    }
+
     return handleDatabaseError(error, res)
   }
 }

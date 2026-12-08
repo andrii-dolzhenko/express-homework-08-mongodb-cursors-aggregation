@@ -19,7 +19,7 @@ const ARTICLE = {
   title: 'Client test article',
   description: 'Testing the workspace client.',
   category: 'Temporary',
-  author: 'HW07 Workspace'
+  author: 'HW08 Workspace'
 }
 
 const source = readFileSync(
@@ -92,7 +92,7 @@ async function mount(authenticated = true) {
 
 beforeAll(async () => {
   app.locals.database = {
-    databaseName: 'express_studio_hw07',
+    databaseName: 'express_studio_hw08',
     collection: () => ({
       find: () => ({
         toArray: async () => []
@@ -178,13 +178,13 @@ describe('HW07 database client behaviour', () => {
     ['insertMany', 'POST', '/many', [ARTICLE], false],
     ['updateOne', 'PATCH', '/' + ID, { title: 'Updated' }, false],
     ['updateMany', 'PATCH', '/many', {
-      filter: { author: 'HW07 Workspace' },
+      filter: { author: 'HW08 Workspace' },
       update: { category: 'Updated' }
     }, true],
     ['replaceOne', 'PUT', '/' + ID, ARTICLE, true],
     ['deleteOne', 'DELETE', '/' + ID, undefined, true],
     ['deleteMany', 'DELETE', '/many', {
-      filter: { author: 'HW07 Workspace' }
+      filter: { author: 'HW08 Workspace' }
     }, true]
   ])('sends the correct HTTP request for %s', async (
     operation, method, suffix, body, confirmation

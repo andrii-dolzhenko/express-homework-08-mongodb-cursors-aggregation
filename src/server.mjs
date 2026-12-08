@@ -21,6 +21,9 @@ console.log(`\nRoutes:
   GET, POST           /users, /articles
   GET, POST           /articles/database
   GET                 /articles/database/search
+  GET                 /articles/database/cursor
+  GET                 /articles/database/paginated
+  GET                 /articles/database/stats
   POST, PATCH, DELETE /articles/database/many
   PATCH, PUT, DELETE  /articles/database/:id
   GET, PUT, DELETE    /users/:userId, /articles/:articleId

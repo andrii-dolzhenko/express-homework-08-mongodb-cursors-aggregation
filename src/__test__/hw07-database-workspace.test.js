@@ -10,7 +10,7 @@ const ROUTE = '/articles/database'
 describe('HW07 database workspace', () => {
   beforeEach(() => {
     app.locals.database = {
-      databaseName: 'express_studio_hw07',
+      databaseName: 'express_studio_hw08',
       collection: vi.fn().mockReturnValue({
         find: vi.fn().mockReturnValue({
           toArray: vi.fn().mockResolvedValue([])
@@ -105,11 +105,11 @@ describe('HW07 database workspace', () => {
     )
   })
 
-  test('updates the demo description to HW07 CRUD', async () => {
+  test('updates the demo description to HW08', async () => {
     const response = await request(app).get('/demo')
 
-    expect(response.text).toContain('CLOUD DATABASE · HW-07')
+    expect(response.text).toContain('CLOUD DATABASE · HW-08')
     expect(response.text).toContain('Open database workspace')
-    expect(response.text).not.toContain('CLOUD DATABASE · HW-06')
+    expect(response.text).not.toContain('CLOUD DATABASE · HW-07')
   })
 })
