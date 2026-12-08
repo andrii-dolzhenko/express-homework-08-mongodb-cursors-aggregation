@@ -360,3 +360,119 @@ export function validateDatabaseSearch(req, res, next) {
 
   next()
 }
+
+const DATABASE_SORT_FIELDS = Object.freeze([
+  '_id', 'title', 'category', 'author'
+])
+
+function parseReadInteger(value, fallback, min, max) {
+  if (value === undefined) return fallback
+
+  if (typeof value !== 'string' ||
+      !/^(0|[1-9][0-9]*)$/.test(value)) {
+    return null
+  }
+
+  const number = Number(value)
+
+  if (!Number.isSafeInteger(number) ||
+      number < min || number > max) {
+    return null
+  }
+
+  return number
+}
+
+function validateAdvancedRead(req, res, next, paginated) {
+  const query = req.query
+
+  const allowed = [
+    'title', 'category', 'author', 'fields',
+    'sort', 'order', 'limit'
+  ]
+
+  if (paginated) allowed.push('skip')
+
+  if (Object.keys(query).some(key =>
+    !allowed.includes(key) ||
+    typeof query[key] !== 'string'
+  )) {
+    return res.status(400).json({
+      error: 'Invalid read parameter'
+    })
+  }
+
+  const rawFilter = Object.fromEntries(
+    Object.entries(query).filter(([key]) =>
+      ['title', 'category', 'author'].includes(key)
+    )
+  )
+
+  const filter = Object.keys(rawFilter).length
+    ? normalizeDatabaseFilter(rawFilter)
+    : {}
+
+  if (!filter) {
+    return res.status(400).json({
+      error: 'Invalid search filter'
+    })
+  }
+
+  const projection = buildSafeProjection(query.fields)
+
+  if (!projection) {
+    return res.status(400).json({
+      error: 'Invalid field projection'
+    })
+  }
+
+  const sortField = query.sort ?? '_id'
+  const order = query.order ?? 'asc'
+
+  if (!DATABASE_SORT_FIELDS.includes(sortField) ||
+      !['asc', 'desc'].includes(order)) {
+    return res.status(400).json({
+      error: 'Invalid sort parameter'
+    })
+  }
+
+  const direction = order === 'asc' ? 1 : -1
+
+  const sort = sortField === '_id'
+    ? { _id: direction }
+    : { [sortField]: direction, _id: direction }
+
+  const limit = parseReadInteger(
+    query.limit,
+    paginated ? 20 : 100,
+    1,
+    paginated ? 100 : 10000
+  )
+
+  const skip = paginated
+    ? parseReadInteger(query.skip, 0, 0, 10000)
+    : 0
+
+  if (limit === null || skip === null) {
+    return res.status(400).json({
+      error: 'Invalid limit or skip parameter'
+    })
+  }
+
+  req.validatedFilter = filter
+  req.validatedProjection = projection.projection
+  req.selectedFields = projection.selected
+  req.validatedSort = sort
+  req.validatedLimit = limit
+  req.validatedSkip = skip
+
+  next()
+}
+
+export function validateDatabaseCursor(req, res, next) {
+  return validateAdvancedRead(req, res, next, false)
+}
+
+export function validateDatabasePagination(req, res, next) {
+  return validateAdvancedRead(req, res, next, true)
+}

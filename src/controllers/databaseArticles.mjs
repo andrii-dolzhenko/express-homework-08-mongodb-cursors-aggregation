@@ -223,6 +223,35 @@ export async function deleteDatabaseArticles(req, res) {
   }
 }
 
+export function serializeDatabaseArticle(record, selectedFields) {
+  const document = {}
+
+  for (const field of selectedFields) {
+    if (!Object.hasOwn(record, field)) continue
+
+    const value = record[field]
+
+    if (field === '_id') {
+      if (value instanceof ObjectId) {
+        document[field] = value.toHexString()
+      } else if (
+        typeof value === 'string' &&
+        /^[a-fA-F0-9]{24}$/.test(value)
+      ) {
+        document[field] = value
+      }
+
+      continue
+    }
+
+    if (typeof value === 'string') {
+      document[field] = value
+    }
+  }
+
+  return document
+}
+
 const SEARCH_LIMIT = 100
 
 export async function searchDatabaseArticles(req, res) {
@@ -244,34 +273,9 @@ export async function searchDatabaseArticles(req, res) {
       .toArray()
 
     // Return only selected fields with safe scalar values.
-    const documents = records.map(record => {
-      const document = {}
-
-      for (const field of req.selectedFields) {
-        if (!Object.hasOwn(record, field)) continue
-
-        const value = record[field]
-
-        if (field === '_id') {
-          if (value instanceof ObjectId) {
-            document[field] = value.toHexString()
-          } else if (
-            typeof value === 'string' &&
-            /^[a-fA-F0-9]{24}$/.test(value)
-          ) {
-            document[field] = value
-          }
-
-          continue
-        }
-
-        if (typeof value === 'string') {
-          document[field] = value
-        }
-      }
-
-      return document
-    })
+    const documents = records.map(record =>
+      serializeDatabaseArticle(record, req.selectedFields)
+    )
 
     return res.status(200).json({
       count: documents.length,
@@ -283,5 +287,166 @@ export async function searchDatabaseArticles(req, res) {
     return res.status(503).json({
       error: 'Database unavailable'
     })
+  }
+}
+
+const READ_TIMEOUT_MS = 10000
+const CURSOR_BATCH_SIZE = 100
+
+function createReadCursor(req) {
+  return req.app.locals.database.collection('articles').find(
+    req.validatedFilter,
+    {
+      projection: req.validatedProjection,
+      sort: req.validatedSort,
+      skip: req.validatedSkip,
+      limit: req.validatedLimit,
+      batchSize: CURSOR_BATCH_SIZE,
+      maxTimeMS: READ_TIMEOUT_MS
+    }
+  )
+}
+
+async function closeReadCursor(cursor) {
+  if (!cursor) return
+
+  try {
+    await cursor.close()
+  } catch {
+    console.error('[DATABASE] Cursor cleanup failed')
+  }
+}
+
+function waitForDrain(res) {
+  return new Promise(resolve => {
+    function cleanup() {
+      res.off('drain', onDrain)
+      res.off('close', onClose)
+      res.off('error', onClose)
+    }
+
+    function onDrain() {
+      cleanup()
+      resolve(true)
+    }
+
+    function onClose() {
+      cleanup()
+      resolve(false)
+    }
+
+    res.once('drain', onDrain)
+    res.once('close', onClose)
+    res.once('error', onClose)
+
+    if (res.destroyed || res.writableEnded) {
+      onClose()
+    }
+  })
+}
+
+export async function streamDatabaseArticles(req, res) {
+  if (!req.app.locals.database) {
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  }
+
+  let cursor
+  let disconnected = false
+
+  function onClose() {
+    disconnected = true
+  }
+
+  res.once('close', onClose)
+
+  try {
+    cursor = createReadCursor(req)
+
+    res.status(200)
+    res.set('Content-Type', 'application/x-ndjson; charset=utf-8')
+    res.set('Cache-Control', 'no-store')
+    res.set('X-Content-Type-Options', 'nosniff')
+
+    for await (const record of cursor) {
+      if (disconnected || res.destroyed) break
+
+      const document = serializeDatabaseArticle(
+        record,
+        req.selectedFields
+      )
+
+      const line = JSON.stringify(document) + '\n'
+
+      if (!res.write(line)) {
+        const writable = await waitForDrain(res)
+
+        if (!writable) break
+      }
+    }
+
+    if (!disconnected && !res.destroyed) {
+      res.end()
+    }
+  } catch {
+    console.error('[DATABASE] Article cursor failed')
+
+    if (disconnected || res.destroyed) return
+
+    if (res.headersSent) {
+      res.destroy()
+      return
+    }
+
+    res.removeHeader('Content-Type')
+
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  } finally {
+    res.off('close', onClose)
+    await closeReadCursor(cursor)
+  }
+}
+
+export async function paginateDatabaseArticles(req, res) {
+  if (!req.app.locals.database) {
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  }
+
+  let cursor
+
+  try {
+    cursor = createReadCursor(req)
+
+    const documents = []
+
+    for await (const record of cursor) {
+      if (res.destroyed) return
+
+      documents.push(
+        serializeDatabaseArticle(record, req.selectedFields)
+      )
+    }
+
+    return res.status(200).json({
+      count: documents.length,
+      skip: req.validatedSkip,
+      limit: req.validatedLimit,
+      documents
+    })
+  } catch {
+    console.error('[DATABASE] Article pagination failed')
+
+    if (res.destroyed) return
+
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  } finally {
+    await closeReadCursor(cursor)
   }
 }
