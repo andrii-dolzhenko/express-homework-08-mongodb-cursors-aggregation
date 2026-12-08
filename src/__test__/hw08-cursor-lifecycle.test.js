@@ -142,6 +142,42 @@ describe('HW08 cursor lifecycle and backpressure', () => {
     }
   )
 
+  it('destroys the stream on a response error before destruction', async () => {
+    const nextDocument = vi.fn()
+
+    const { req, res, cursor } = createContext(
+      async function* () {
+        yield { title: 'First' }
+        nextDocument()
+        yield { title: 'Second' }
+      }
+    )
+
+    res.write.mockImplementationOnce(() => {
+      res.headersSent = true
+      return false
+    })
+
+    const operation = streamDatabaseArticles(req, res)
+
+    await vi.waitFor(() => {
+      expect(res.listenerCount('error')).toBe(1)
+    })
+
+    res.emit('error', new Error('Response failed'))
+
+    await operation
+
+    expect(res.destroy).toHaveBeenCalledTimes(1)
+    expect(nextDocument).not.toHaveBeenCalled()
+    expect(res.write).toHaveBeenCalledTimes(1)
+    expect(res.end).not.toHaveBeenCalled()
+    expect(cursor.close).toHaveBeenCalledTimes(1)
+    expect(res.listenerCount('drain')).toBe(0)
+    expect(res.listenerCount('close')).toBe(0)
+    expect(res.listenerCount('error')).toBe(0)
+  })
+
   it('handles a response already destroyed during write', async () => {
     const { req, res, cursor } = createContext(
       async function* () {

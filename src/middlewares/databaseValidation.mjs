@@ -476,3 +476,19 @@ export function validateDatabaseCursor(req, res, next) {
 export function validateDatabasePagination(req, res, next) {
   return validateAdvancedRead(req, res, next, true)
 }
+
+export function validateDatabaseStats(req, res, next) {
+  const query = req.query
+  const filter = Object.keys(query).length
+    ? normalizeDatabaseFilter(query)
+    : {}
+
+  if (!filter) {
+    return res.status(400).json({
+      error: 'Invalid statistics filter'
+    })
+  }
+
+  req.validatedFilter = filter
+  next()
+}

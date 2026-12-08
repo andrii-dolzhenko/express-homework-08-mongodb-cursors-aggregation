@@ -382,7 +382,13 @@ export async function streamDatabaseArticles(req, res) {
       if (!res.write(line)) {
         const writable = await waitForDrain(res)
 
-        if (!writable) break
+        if (!writable) {
+          disconnected = true
+          if (!res.destroyed && !res.writableEnded) {
+            res.destroy()
+          }
+          break
+        }
       }
     }
 
@@ -440,6 +446,124 @@ export async function paginateDatabaseArticles(req, res) {
     })
   } catch {
     console.error('[DATABASE] Article pagination failed')
+
+    if (res.destroyed) return
+
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  } finally {
+    await closeReadCursor(cursor)
+  }
+}
+
+const STATS_CATEGORY_LIMIT = 20
+
+function validStatsField(field) {
+  return {
+    $match: {
+      $expr: {
+        $cond: [
+          { $eq: [{ $type: `$${field}` }, 'string'] },
+          { $ne: [{ $trim: { input: `$${field}` } }, ''] },
+          false
+        ]
+      }
+    }
+  }
+}
+
+export async function getDatabaseArticleStats(req, res) {
+  const database = req.app.locals.database
+
+  if (!database) {
+    return res.status(503).json({
+      error: 'Database unavailable'
+    })
+  }
+
+  let cursor
+
+  try {
+    const pipeline = [
+      { $match: req.validatedFilter },
+      {
+        $project: {
+          _id: 0,
+          author: 1,
+          category: 1
+        }
+      },
+      {
+        $facet: {
+          totals: [
+            { $count: 'count' }
+          ],
+          authors: [
+            validStatsField('author'),
+            { $group: { _id: '$author' } },
+            { $count: 'count' }
+          ],
+          categorySummary: [
+            validStatsField('category'),
+            {
+              $group: {
+                _id: '$category',
+                count: { $sum: 1 }
+              }
+            },
+            {
+              $group: {
+                _id: null,
+                count: { $sum: 1 },
+                average: { $avg: '$count' }
+              }
+            }
+          ],
+          categories: [
+            validStatsField('category'),
+            {
+              $group: {
+                _id: '$category',
+                count: { $sum: 1 }
+              }
+            },
+            { $sort: { count: -1, _id: 1 } },
+            { $limit: STATS_CATEGORY_LIMIT },
+            {
+              $project: {
+                _id: 0,
+                category: '$_id',
+                count: 1
+              }
+            }
+          ]
+        }
+      }
+    ]
+
+    cursor = database.collection('articles').aggregate(
+      pipeline,
+      {
+        maxTimeMS: READ_TIMEOUT_MS,
+        allowDiskUse: true
+      }
+    )
+
+    const result = await cursor.next()
+
+    if (res.destroyed) return
+
+    return res.status(200).json({
+      totalArticles: result?.totals?.[0]?.count ?? 0,
+      uniqueAuthors: result?.authors?.[0]?.count ?? 0,
+      uniqueCategories: result?.categorySummary?.[0]?.count ?? 0,
+      averageArticlesPerCategory:
+        result?.categorySummary?.[0]?.average ?? 0,
+      categories: result?.categories ?? []
+    })
+  } catch {
+    console.error('[DATABASE] Article aggregation failed')
 
     if (res.destroyed) return
 
